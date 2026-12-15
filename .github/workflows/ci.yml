@@ -3,6 +3,7 @@ name: IsoCastle validation
 on:
   push:
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -12,20 +13,22 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
       - uses: chickensoft-games/setup-godot@v2
         with:
           version: 4.7.1
           use-dotnet: false
           include-templates: true
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
       - name: Install generator dependencies
         run: python -m pip install Pillow==12.3.0
       - name: Validate project and create Web export
         run: ./tools/build/export_web.sh
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: "22"
           cache: npm
@@ -33,18 +36,47 @@ jobs:
         run: |
           npm ci
           npx playwright install --with-deps chromium
-      - name: Run Chromium Web smoke test
+      - name: Test Chromium at the GitHub Pages project path
         run: npx playwright test --project=chromium
       - name: Upload deployable Web archive
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: IsoCastle-web
           path: builds/web/IsoCastle-web.zip
           if-no-files-found: error
+      - name: Stage the tested Web archive (manual main release only)
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+        run: |
+          unzip -q builds/web/IsoCastle-web.zip -d "$RUNNER_TEMP/site"
+          test -s "$RUNNER_TEMP/site/index.html"
+      - name: Upload GitHub Pages site
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: ${{ runner.temp }}/site
       - name: Upload browser diagnostics on failure
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: IsoCastle-browser-diagnostics
           path: artifacts/browser/
           if-no-files-found: ignore
+
+  deploy:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    needs: validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    concurrency:
+      group: github-pages
+      cancel-in-progress: false
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - name: Deploy the validated game
+        id: publish
+        uses: actions/deploy-pages@v5

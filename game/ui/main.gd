@@ -1,7 +1,9 @@
 extends Control
 
 var screen_root: Control
-var status_label: Label
+var menu_shade: ColorRect
+var playing := false
+var on_title := false
 var name_input: LineEdit
 var presentation_input: OptionButton
 var portrait_input: OptionButton
@@ -30,86 +32,107 @@ func _build_shell() -> void:
 	add_child(background)
 
 	var sky := TextureRect.new()
-	sky.texture = load("res://assets/ui/title_background.png")
+	sky.texture = preload("res://assets/ui/greywake.svg")
 	sky.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	sky.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	sky.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(sky)
 
+	menu_shade = ColorRect.new()
+	menu_shade.color = Color("#041321de")
+	menu_shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(menu_shade)
 	screen_root = Control.new()
-	screen_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(screen_root)
+	resized.connect(_layout_shell)
 
-	status_label = Label.new()
-	status_label.text = "Godot 4.7.1 • deterministic seed 130713"
-	status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	status_label.add_theme_color_override("font_color", Color("#91a9b7"))
-	status_label.position = Vector2(820, 680)
-	status_label.size = Vector2(430, 24)
-	add_child(status_label)
+
+func _layout_shell() -> void:
+	# The world owns its camera/HUD. Menus instead share a centered design
+	# rectangle, with a narrower one for the title in portrait windows.
+	var design := Vector2(600, 720) if on_title and size.x < size.y else Vector2(1280, 720)
+	var factor := 1.0 if playing else minf(size.x / design.x, size.y / design.y)
+	screen_root.size = size if playing else design
+	screen_root.scale = Vector2.ONE * factor
+	screen_root.position = (size - screen_root.size * factor) * 0.5
+	menu_shade.visible = not playing
+	menu_shade.color.a = (0.46 if size.x < size.y else 0.0) if on_title else 0.87
 
 
 func clear_screen() -> void:
 	for child in screen_root.get_children():
 		child.queue_free()
+	on_title = false
+	playing = false
+	_layout_shell()
 
 
 func show_title() -> void:
 	clear_screen()
+	on_title = true
+	_layout_shell()
 	WebBridge.set_screen("title")
-	WebBridge.set_value("has_save", SaveService.has_slot(0))
-	status_label.visible = true
-	var panel := VBoxContainer.new()
-	panel.position = Vector2(100, 112)
-	panel.size = Vector2(510, 520)
-	panel.add_theme_constant_override("separation", 14)
-	screen_root.add_child(panel)
-
-	var eyebrow := Label.new()
-	eyebrow.text = "A NORTHERN ISOMETRIC ROLE-PLAYING GAME"
-	eyebrow.add_theme_font_size_override("font_size", 15)
-	eyebrow.add_theme_color_override("font_color", Color("#d6a85b"))
-	panel.add_child(eyebrow)
-
+	var has_save := SaveService.has_slot(0)
+	WebBridge.set_value("has_save", has_save)
 	var title := TextureRect.new()
-	title.texture = load("res://assets/ui/logo.png")
-	title.custom_minimum_size = Vector2(500, 150)
+	title.texture = preload("res://assets/ui/greywake_wordmark.svg")
+	title.position = Vector2(45, 80)
+	title.size = Vector2(510, 108)
 	title.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	title.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	panel.add_child(title)
+	screen_root.add_child(title)
 
 	var subtitle := Label.new()
-	subtitle.text = "THE BELL BELOW"
-	subtitle.add_theme_font_size_override("font_size", 22)
-	subtitle.add_theme_color_override("font_color", Color("#a9c8d1"))
-	panel.add_child(subtitle)
+	subtitle.text = "T H E   B E L L   B E L O W"
+	subtitle.position = Vector2(60, 191)
+	subtitle.size = Vector2(480, 32)
+	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	subtitle.add_theme_font_size_override("font_size", 20)
+	subtitle.add_theme_color_override("font_color", Color("#b0dfdc"))
+	screen_root.add_child(subtitle)
 
-	var rule := HSeparator.new()
-	rule.custom_minimum_size.y = 22
-	panel.add_child(rule)
-
-	_add_menu_button(panel, "New Journey", _on_new_game)
-	var continue_button := _add_menu_button(panel, "Continue", _on_continue)
-	continue_button.disabled = not SaveService.has_slot(0)
+	var panel := VBoxContainer.new()
+	panel.position = Vector2(112, 279)
+	panel.size = Vector2(376, 360)
+	panel.add_theme_constant_override("separation", 12)
+	screen_root.add_child(panel)
+	var start := _add_menu_button(panel, "New Journey", _on_new_game)
+	var resume := _add_menu_button(panel, "Continue", _on_continue)
+	resume.disabled = not has_save
 	_add_menu_button(panel, "Load Game", _on_load)
 	_add_menu_button(panel, "Settings & Accessibility", _on_settings)
 	_add_menu_button(panel, "Credits", _on_credits)
-	_add_menu_button(panel, "Quit", _on_quit)
+	if not OS.has_feature("web"):
+		_add_menu_button(panel, "Quit", _on_quit)
+	var primary := resume if has_save else start
+	primary.add_theme_stylebox_override("normal", _menu_style("#17505a", "#f2ca85"))
+	primary.add_theme_color_override("font_color", Color("#ffe6ac"))
+	primary.grab_focus()
 
-	var flavor := Label.new()
-	flavor.text = "When the iron rang, the winter answered."
-	flavor.add_theme_font_size_override("font_size", 17)
-	flavor.add_theme_color_override("font_color", Color("#9fb0b4"))
-	flavor.position = Vector2(760, 558)
-	flavor.size = Vector2(420, 42)
-	flavor.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	screen_root.add_child(flavor)
+
+func _menu_style(fill: String, edge: String) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(fill)
+	style.border_color = Color(edge)
+	style.set_border_width_all(1)
+	style.border_width_left = 3
+	style.set_corner_radius_all(3)
+	return style
 
 
 func _add_menu_button(parent: Control, text_value: String, callback: Callable) -> Button:
 	var button := Button.new()
 	button.text = text_value
-	button.custom_minimum_size = Vector2(360, 46)
+	button.custom_minimum_size = Vector2(360, 50 if on_title else 46)
 	button.add_theme_font_size_override("font_size", 19)
+	button.add_theme_color_override("font_color", Color("#e6e8d9"))
+	button.add_theme_color_override("font_disabled_color", Color("#8e9ea7"))
+	button.add_theme_stylebox_override("normal", _menu_style("#0c2336ea", "#416477"))
+	button.add_theme_stylebox_override("hover", _menu_style("#23525b", "#f9da93"))
+	button.add_theme_stylebox_override("pressed", _menu_style("#216e73", "#f9da93"))
+	button.add_theme_stylebox_override("disabled", _menu_style("#081725d8", "#2b4352"))
+	button.add_theme_stylebox_override("focus", _menu_style("#00000000", "#e3bf7f"))
+	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	button.pressed.connect(callback)
 	parent.add_child(button)
 	return button
@@ -152,6 +175,7 @@ func _on_continue() -> void:
 
 func _on_load() -> void:
 	clear_screen()
+	WebBridge.set_screen("load")
 	var box := VBoxContainer.new()
 	box.position = Vector2(250, 110)
 	box.size = Vector2(780, 530)
@@ -468,6 +492,7 @@ func _cancel_capture(rebuild: bool = true) -> void:
 
 
 func _on_credits() -> void:
+	WebBridge.set_screen("credits")
 	_show_message("Credits", "An original AI-assisted project directed by the repository owner.\n\nDesign, engineering, writing, generated art, animation, procedural composition, sound design, testing, and build tooling were created for IsoCastle.\n\nInspired by the spirit of classic shareware-era fantasy RPGs, including Castle of the Winds.")
 
 
@@ -507,17 +532,14 @@ func _show_intro() -> void:
 func _show_character_creation() -> void:
 	clear_screen()
 	WebBridge.set_screen("character_creation")
-	var scroll := ScrollContainer.new()
-	scroll.position = Vector2(170, 48)
-	scroll.size = Vector2(940, 630)
-	screen_root.add_child(scroll)
 	var box := VBoxContainer.new()
-	box.custom_minimum_size = Vector2(890, 940)
-	box.add_theme_constant_override("separation", 12)
-	scroll.add_child(box)
+	box.position = Vector2(196, 34)
+	box.size = Vector2(888, 650)
+	box.add_theme_constant_override("separation", 10)
+	screen_root.add_child(box)
 	var title := Label.new()
 	title.text = "WHO RETURNED TO GREYWAKE?"
-	title.add_theme_font_size_override("font_size", 38)
+	title.add_theme_font_size_override("font_size", 34)
 	title.add_theme_color_override("font_color", Color("#f1e3c4"))
 	box.add_child(title)
 	var note := Label.new()
@@ -527,7 +549,7 @@ func _show_character_creation() -> void:
 	var grid := GridContainer.new()
 	grid.columns = 2
 	grid.add_theme_constant_override("h_separation", 28)
-	grid.add_theme_constant_override("v_separation", 14)
+	grid.add_theme_constant_override("v_separation", 4)
 	box.add_child(grid)
 	name_input = _add_text_field(grid, "Name", "Runa")
 	presentation_input = _add_option_field(grid, "Presentation", ["Lean traveler", "Broad traveler", "Soft traveler", "Weathered traveler"])
@@ -552,12 +574,17 @@ func _show_character_creation() -> void:
 		"Story improves recovery. Journey is the intended balance. Grim gives enemies fuller tactical evaluation."
 	)
 	formulas.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	formulas.custom_minimum_size = Vector2(840, 140)
-	formulas.add_theme_font_size_override("font_size", 17)
+	formulas.custom_minimum_size = Vector2(840, 112)
+	formulas.add_theme_font_size_override("font_size", 16)
 	formulas.add_theme_color_override("font_color", Color("#b9c4c4"))
 	box.add_child(formulas)
-	_add_menu_button(box, "Begin the Journey", _create_character_and_start)
-	_add_menu_button(box, "Back", _show_intro)
+	var actions := HBoxContainer.new()
+	actions.add_theme_constant_override("separation", 16)
+	box.add_child(actions)
+	var begin := _add_menu_button(actions, "Begin the Journey", _create_character_and_start)
+	begin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	begin.add_theme_stylebox_override("normal", _menu_style("#17505a", "#f2ca85"))
+	_add_menu_button(actions, "Back", _show_intro)
 
 
 func _add_text_field(parent: GridContainer, label_text: String, default_text: String) -> LineEdit:
@@ -651,7 +678,8 @@ func _create_character_and_start() -> void:
 
 func _launch_game() -> void:
 	clear_screen()
-	status_label.visible = false
+	playing = true
+	_layout_shell()
 	var game := GameView.new()
 	game.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	game.return_to_menu.connect(show_title)

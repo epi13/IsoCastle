@@ -1,15 +1,21 @@
 # Asset Manifest and Provenance
 
-All project-specific visual and audio assets are original and generated for IsoCastle.
+All project-specific visual and audio assets are original to IsoCastle.
 
 ## Deterministic visual assets
 
-- Generator: tools/art_pipeline/generate_art.py
+- Generator: tools/art_pipeline/generate_art.py, with the terrain and prop drawings in tools/art_pipeline/scenery.py
 - Seed: 130713
 - Dependencies: Python 3 and Pillow
 - Outputs: title art, portraits, item icons, terrain, prop sheets, actor sheets, enemy sheets, effects, UI ornaments, map symbols, and loading illustrations
 - Manifest: assets/generated/art_manifest.json, containing dimensions, modes, hashes, pivots, directions, and animation coverage
-- Verified output count: 364 PNG assets
+- Verified output count: 368 PNG assets
+- To rebuild only the twelve environments, crossings, ruin backdrop, and interactive props, run `python3 tools/art_pipeline/generate_art.py --scenery`. Validate the checked-in output with `python3 tools/art_pipeline/validate_art.py`.
+
+## Hand-authored vector art
+
+- assets/ui/greywake.svg: original project-authored SVG of Greywake, shared by the menu and Web loading screen.
+- assets/ui/greywake_wordmark.svg: original project-authored vector lettering for the Greywake title screen.
 
 ## Deterministic audio assets
 

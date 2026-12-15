@@ -17,7 +17,7 @@ async function capture(page, testInfo, name) {
 }
 
 async function openSettings(page) {
-  await page.mouse.click(350, 596);
+  await page.mouse.click(300, 490);
   await waitForScreen(page, "settings");
 }
 
@@ -33,15 +33,13 @@ async function openInputEditor(page) {
   await waitForScreen(page, "input_remapping");
 }
 
-async function startNewJourney(page) {
-  await page.mouse.click(350, 416);
+async function startNewJourney(page, testInfo, scale = 1) {
+  await page.mouse.click(300 * scale, 304 * scale);
   await waitForScreen(page, "intro");
-  await page.mouse.click(640, 540);
+  await page.mouse.click(640 * scale, 540 * scale);
   await waitForScreen(page, "character_creation");
-  await page.mouse.move(800, 600);
-  await page.mouse.wheel(0, 1600);
-  await page.waitForTimeout(150);
-  await page.mouse.click(620, 459);
+  await capture(page, testInfo, "character-creation");
+  await page.mouse.click(452 * scale, 640 * scale);
   await waitForScreen(page, "gameplay");
 }
 
@@ -56,6 +54,8 @@ test("Web export supports persistence, remapping, gameplay, and inventory draggi
   const pageErrors = [];
   const failedRequests = [];
   const assetResponses = { wasm: null, pck: null };
+  const packs = [];
+  const successfulEngineAssets = new Set();
 
   page.on("console", (message) => {
     const record = { type: message.type(), text: message.text() };
@@ -67,13 +67,22 @@ test("Web export supports persistence, remapping, gameplay, and inventory draggi
     failedRequests.push({ url: request.url(), failure: request.failure()?.errorText ?? "unknown" });
   });
   page.on("response", (response) => {
+    if (response.ok() && /\/index\.(wasm|pck)$/.test(response.url())) {
+      successfulEngineAssets.add(response.url());
+    }
     if (response.url().endsWith(".wasm")) assetResponses.wasm = { status: response.status(), type: response.headers()["content-type"] };
-    if (response.url().endsWith(".pck")) assetResponses.pck = { status: response.status(), type: response.headers()["content-type"] };
+    if (response.url().endsWith(".pck")) {
+      assetResponses.pck = { status: response.status(), type: response.headers()["content-type"] };
+      packs.push({ ...assetResponses.pck, url: response.url() });
+    }
   });
 
-  const response = await page.goto("/index.html", { waitUntil: "domcontentloaded" });
+  const response = await page.goto("./", { waitUntil: "domcontentloaded" });
   expect(response?.status()).toBe(200);
+  await expect(page).toHaveTitle(/IsoCastle/);
   await waitForScreen(page, "title");
+  expect(packs).toHaveLength(1);
+  await expect(page.locator("#loader")).toHaveCount(0);
   await expect(page.locator("canvas")).toHaveCount(1);
   await expect(page.locator("canvas")).toBeVisible();
   await capture(page, testInfo, "title");
@@ -105,12 +114,13 @@ test("Web export supports persistence, remapping, gameplay, and inventory draggi
 
   await page.reload({ waitUntil: "domcontentloaded" });
   await waitForScreen(page, "title");
+  expect(packs).toHaveLength(2);
   const persistedSettings = await snapshot(page);
   expect(persistedSettings.bindings.search[0].physical_keycode).toBe(KEY_G);
   expect(persistedSettings.setting_music_volume).toBeCloseTo(changedSettings.setting_music_volume, 1);
   expect(persistedSettings.setting_effects_volume).toBeCloseTo(changedSettings.setting_effects_volume, 1);
 
-  await startNewJourney(page);
+  await startNewJourney(page, testInfo);
   await expect.poll(async () => Boolean((await snapshot(page)).audio_requested)).toBe(true);
   await expect.poll(async () => Boolean((await snapshot(page)).user_interaction)).toBe(true);
   await capture(page, testInfo, "gameplay");
@@ -125,6 +135,7 @@ test("Web export supports persistence, remapping, gameplay, and inventory draggi
   await page.waitForTimeout(6000);
   await page.reload({ waitUntil: "domcontentloaded" });
   await waitForScreen(page, "title");
+  expect(packs).toHaveLength(3);
   expect((await snapshot(page)).has_save).toBe(true);
 
   await openSettings(page);
@@ -137,7 +148,7 @@ test("Web export supports persistence, remapping, gameplay, and inventory draggi
   await waitForScreen(page, "title");
   await expect.poll(async () => (await snapshot(page)).bindings.search[0].physical_keycode).toBe(KEY_V);
 
-  await page.mouse.click(350, 476);
+  await page.mouse.click(300, 366);
   await waitForScreen(page, "gameplay");
   await page.keyboard.press("i");
   await waitForScreen(page, "inventory");
@@ -146,9 +157,11 @@ test("Web export supports persistence, remapping, gameplay, and inventory draggi
   expect(inventoryBefore.inventory).toContain("armor_wool_undertunic:1");
   expect(inventoryBefore.equipment.body).toBeUndefined();
 
-  await page.mouse.move(194, 267);
+  // The compact inventory layout has a two-column equipment grid.
+  // Drag from the center of carried slot 1 to the Body slot in row 3.
+  await page.mouse.move(223, 216);
   await page.mouse.down();
-  await page.mouse.move(653, 449, { steps: 18 });
+  await page.mouse.move(682, 377, { steps: 18 });
   await capture(page, testInfo, "inventory-drag-and-drop");
   await page.mouse.up();
   await expect.poll(async () => (await snapshot(page)).equipment.body).toBe("armor_wool_undertunic");
@@ -170,7 +183,8 @@ test("Web export supports persistence, remapping, gameplay, and inventory draggi
   await page.waitForTimeout(6000);
   await page.reload({ waitUntil: "domcontentloaded" });
   await waitForScreen(page, "title");
-  await page.mouse.click(350, 476);
+  expect(packs).toHaveLength(4);
+  await page.mouse.click(300, 366);
   await waitForScreen(page, "gameplay");
   await expect.poll(async () => (await snapshot(page)).equipment.body).toBe("armor_wool_undertunic");
   await page.evaluate(() => document.activeElement?.blur());
@@ -181,18 +195,48 @@ test("Web export supports persistence, remapping, gameplay, and inventory draggi
   await waitForScreen(page, "gameplay");
 
   const fatalConsole = consoleErrors.filter(({ text }) => /fatal|uncaught|abort|exception|failed to start/i.test(text));
-  expect(pageErrors).toEqual([]);
-  expect(failedRequests).toEqual([]);
-  expect(fatalConsole).toEqual([]);
   const diagnosticPath = testInfo.outputPath("browser-diagnostics.json");
   await writeFile(diagnosticPath, JSON.stringify({
       browser: testInfo.project.name,
       version: browser.version(),
       assetResponses,
+      packs,
       consoleMessages,
       consoleErrors,
       pageErrors,
       failedRequests,
     }, null, 2));
   await testInfo.attach("browser-diagnostics.json", { path: diagnosticPath, contentType: "application/json" });
+  expect(pageErrors).toEqual([]);
+  // Chromium can emit a duplicate cancellation for a consumed engine
+  // stream while reloading. All boots above must reach game screens and
+  // only exact engine URLs with a verified successful response may qualify.
+  expect(packs.map(pack => pack.status)).toEqual([200, 200, 200, 200]);
+  const engineAssetUrls = new Set(["./index.pck", "./index.wasm"].map(path =>
+    new URL(path, page.url()).href
+  ));
+  const unexpected = failedRequests.filter(({ url, failure }) => !(
+    testInfo.project.name === "chromium" && failure === "net::ERR_ABORTED" &&
+    engineAssetUrls.has(url) && successfulEngineAssets.has(url)
+  ));
+  expect(unexpected).toEqual([]);
+  expect(fatalConsole).toEqual([]);
+});
+
+test("New Journey and Continue are usable without scrolling at 800×450", async ({ page }, testInfo) => {
+  const scale = 800 / 1280;
+  await page.setViewportSize({ width: 800, height: 450 });
+  await page.goto("./", { waitUntil: "domcontentloaded" });
+  await waitForScreen(page, "title");
+  await capture(page, testInfo, "compact-title");
+  await startNewJourney(page, testInfo, scale);
+  await page.keyboard.press("F8");
+  await expect.poll(async () => (await snapshot(page)).save_ok).toBe(true);
+  await page.waitForTimeout(6000);
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await waitForScreen(page, "title");
+  expect((await snapshot(page)).has_save).toBe(true);
+  await page.mouse.click(300 * scale, 366 * scale);
+  await waitForScreen(page, "gameplay");
+  await capture(page, testInfo, "compact-continue");
 });

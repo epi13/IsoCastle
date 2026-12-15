@@ -1,5 +1,17 @@
 # Worklog
 
+## 2026-12-15 · Browser release integration
+
+- Integrates the campaign, original seeded scenery and actor-atlas fixes with a compact title layout, Web loading screen, and manual GitHub Pages gate. Ordinary pushes and PRs run validation without publishing; manual `ci.yml` runs from `main` deploy the tested archive.
+- Smoke and campaign tests run with disposable data, configuration, and cache paths. Save canaries exercise protection for existing slots. Browser coverage includes the Pages project subpath, loading, start, controls, the inventory, and reload persistence.
+- Reproduction: `./tools/test_all.sh`, `./tools/build/export_web.sh`, and `npm run test:web`. Test an authorized deployment with `ISOCASTLE_BASE_URL=https://epi13.github.io/IsoCastle/ npm run test:web:chromium`.
+
+## 2026-12-15 · Echoes of Greywake campaign
+
+- Replaced the repeated floor and map placeholder with nine-room seeded layouts, distinct terrain, floor-specific encounters, witnesses, an isometric chart, 12 authored dilemmas (25 responses), 24 field notes, quest callbacks and choice-dependent epilogues. Added optional versioned floor checkpoints to the existing v4 save format.
+- Replaced the boosted, teleporting campaign test with an ordinary Journey character who walks, fights, searches, prepares spells, chooses responses, reloads mid-run and reaches the final archive decision. The ending is read back from disk.
+- Initial isolated runs exposed an autoload startup race, a combat smoke fixture placing an enemy against a wall, and JSON changing enemy counters into floats on reload. Fixed each and reran `XDG_DATA_HOME="$(mktemp -d)" ./tools/test_all.sh` with Godot 4.7.2: validation, 1,108 checks, smoke and the 490-turn Journey (seed 424242) passed. Web export and browser verification are separate integration checks.
+
 ## 2026-07-19
 
 ### Visual-overhaul audit and untouched baseline

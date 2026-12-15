@@ -5,10 +5,13 @@ var checks := 0
 
 
 func _initialize() -> void:
+	# Let autoloads create a fresh user://saves before the legacy fixtures.
+	await process_frame
 	print("IsoCastle headless unit tests")
 	_test_catalogs()
 	_test_projection()
 	_test_pathfinding_and_generation()
+	_test_chapter_routes()
 	_test_combat_and_statuses()
 	_test_turn_engine()
 	_test_inventory_and_equipment()
@@ -100,6 +103,55 @@ func _test_pathfinding_and_generation() -> void:
 		["wall", "wall", "floor"]
 	]
 	expect(GridPathfinder.find_path(corner_tiles, Vector2i(1, 1), Vector2i(2, 2)).is_empty(), "Diagonal corner cutting is rejected")
+
+
+func _test_chapter_routes() -> void:
+	var catalog := root.get_node("ContentDB")
+	var themes: Array = catalog.all("themes")
+	var generator := DungeonGenerator.new()
+	var layouts := {}
+	for depth in range(themes.size()):
+		var theme: Dictionary = themes[depth]
+		var chapter: Dictionary = catalog.get_entry("chapters", theme.id)
+		expect(not chapter.is_empty(), "A chapter exists for %s" % theme.name)
+		for seed_value in [0, -1, 7719, 424242, 130713, 999999999]:
+			var level := generator.generate(seed_value + depth * 104729, theme.id, depth)
+			expect(not level.is_empty() and generator.validate(level), "Valid route on %s seed %d" % [theme.name, seed_value])
+			if level.is_empty():
+				continue
+			layouts[level.plan] = true
+			var types: Array = level.objects.map(func(obj: Dictionary) -> String: return obj.type)
+			expect(types.count("echo") == 1 and types.count("landmark") == 1, "Distinct narrative sites")
+			expect(level.rooms.size() == 9 and level.tiles[level.start.y][level.start.x] == "floor", "Safe landing")
+			var route := GridPathfinder.find_path(level.tiles, level.start, level.exit)
+			expect(route.size() >= 12, "A real journey separates arrival and exit")
+			var copy := level.duplicate(true)
+			copy.objects[1].position = copy.objects[0].position
+			expect(not generator.validate(copy), "Overlapping objects rejected")
+		for choice: Dictionary in chapter.choices:
+			var state := {"flags": {}, "quests": {}, "factions": {}}
+			var player := {"health": 7, "max_health": 20, "mana": 4, "max_mana": 12, "silver": 0}
+			var objects := [{"type": "echo", "opened": false}, {"type": "trap", "hidden": true, "disarmed": false}]
+			expect(BellChronicle.decide(state, chapter, choice, player, objects), "Each authored choice is usable")
+			expect(objects[0].opened and BellChronicle.picked(state.flags, chapter).id == choice.id, "Choice records its echo")
+			var after := player.duplicate()
+			expect(not BellChronicle.decide(state, chapter, choice, player, objects) and player == after, "Each echo pays only once")
+			match choice.faction:
+				"greywake": expect(player.max_health == 22, "Greywake boon")
+				"marsh_keepers": expect(player.max_mana == 14, "Marsh boon")
+				"quiet_ledger": expect(objects[1].disarmed and player.silver == 12, "Ledger boon")
+	expect(layouts.size() == 4, "All four plan families in use")
+	var landing := generator.generate(424242, themes[0].id, 0)
+	var traveler := {"position": landing.start}
+	var actors: Array[Dictionary] = []
+	var seen := {}
+	expect(not FloorCheckpoint.restore({}, landing, traveler, actors, seen), "Legacy v4 saves without a checkpoint use the landing")
+	var stale := FloorCheckpoint.capture(landing, traveler, actors, seen, 11)
+	stale.player = 0 # Wall tile.
+	expect(not FloorCheckpoint.restore(stale, landing, traveler, actors, seen), "Reject an invalid saved position")
+	stale.player = int(landing.exit.y) * int(landing.width) + int(landing.exit.x)
+	stale.layout += 1
+	expect(not FloorCheckpoint.restore(stale, landing, traveler, actors, seen) and traveler.position == landing.start, "Stale map layouts cannot relocate a character")
 
 
 func _test_combat_and_statuses() -> void:

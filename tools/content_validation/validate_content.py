@@ -21,6 +21,7 @@ CATALOG_PATHS = {
     "dialogue": "content/dialogue/dialogue.json",
     "lore": "content/dialogue/lore.json",
     "themes": "content/world/themes.json",
+    "chapters": "content/world/chapters.json",
     "loot": "content/loot/loot_tables.json",
     "localization": "content/localization/en.json",
 }
@@ -75,6 +76,8 @@ class Validator:
             "dialogue": ("id", "speaker", "text", "choices"),
             "lore": ("id", "title", "body", "location"),
             "themes": ("id", "name", "biome", "hazard", "floor_tile", "wall_tile"),
+            "chapters": ("id", "quest", "witness", "opening", "question", "answer",
+                         "echo", "dilemma", "choices", "landmark", "notes", "encounters"),
             "loot": ("id", "entries"),
         }
         for catalog, fields in required.items():
@@ -111,6 +114,24 @@ class Validator:
 
     def check_references(self) -> None:
         ids = {name: set(index) for name, index in self.index.items()}
+        if ids["chapters"] != ids["themes"]:
+            self.error("each floor theme requires exactly one chapter")
+        decisions = set()
+        for chapter in self.catalogs.get("chapters", []):
+            encounters = chapter.get("encounters", [])
+            if not encounters or not set(encounters).issubset(ids["enemies"]):
+                self.error(f"{chapter['id']} has invalid encounters")
+            for field, catalog in (("quest", "quests"), ("witness", "npcs"), ("side", "quests")):
+                if field in chapter and chapter[field] not in ids[catalog]:
+                    self.error(f"{chapter['id']} has missing {field} {chapter[field]}")
+            if len(chapter.get("notes", [])) < 2 or len(chapter.get("choices", [])) < 2:
+                self.error(f"{chapter['id']} requires alternate field notes and choices")
+            for choice in chapter.get("choices", []):
+                if not all(choice.get(key) for key in ("id", "label", "result", "carry", "faction")):
+                    self.error(f"{chapter['id']} has incomplete choice")
+                if choice.get("id") in decisions or choice.get("faction") not in {"greywake", "quiet_ledger", "marsh_keepers"}:
+                    self.error(f"{chapter['id']} has invalid decision {choice}")
+                decisions.add(choice.get("id"))
         for enemy in self.catalogs.get("enemies", []):
             if enemy.get("territory") not in ids["themes"]:
                 self.error(f"enemy {enemy['id']} has missing territory {enemy.get('territory')}")
@@ -176,7 +197,7 @@ class Validator:
                 print(f" - {message}")
             return 1
         print("CONTENT VALIDATION PASSED")
-        for name in ("items", "affixes", "spells", "enemies", "npcs", "quests", "dialogue", "lore", "themes"):
+        for name in ("items", "affixes", "spells", "enemies", "npcs", "quests", "dialogue", "lore", "themes", "chapters"):
             print(f"  {name}: {len(self.catalogs.get(name, []))}")
         return 0
 

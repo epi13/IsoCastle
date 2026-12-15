@@ -13,6 +13,11 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
+if __package__:
+    from . import scenery
+else:
+    import scenery
+
 ROOT = Path(__file__).resolve().parents[2]
 SEED = 130713
 FRAME = (64, 80)
@@ -238,28 +243,6 @@ def portrait(asset_id: str) -> Image.Image:
     return image
 
 
-def tile_images(theme: dict) -> tuple[Image.Image, Image.Image]:
-    colors = palette(theme["id"])
-    rnd = rng_for(theme["id"])
-    floor = Image.new("RGBA", (96, 48), (0, 0, 0, 0))
-    draw = ImageDraw.Draw(floor)
-    diamond = [(48, 1), (94, 23), (48, 46), (2, 23)]
-    draw.polygon(diamond, fill=colors[2], outline=colors[1])
-    for _ in range(18):
-        x, y = rnd.randint(15, 80), rnd.randint(10, 36)
-        if abs(x - 48) / 46 + abs(y - 23) / 22 < 0.9:
-            draw.line((x, y, x + rnd.randint(2, 9), y + rnd.randint(-2, 2)), fill=colors[0], width=1)
-    wall = Image.new("RGBA", (96, 96), (0, 0, 0, 0))
-    wall.alpha_composite(floor, (0, 0))
-    wd = ImageDraw.Draw(wall)
-    wd.polygon([(2, 23), (48, 46), (48, 92), (2, 69)], fill=colors[2], outline=colors[0])
-    wd.polygon([(48, 46), (94, 23), (94, 69), (48, 92)], fill=tuple(max(0, c - 24) for c in colors[2][:3]) + (255,), outline=colors[0])
-    for y in (53, 68, 83):
-        wd.line((5, y - 23, 48, y), fill=colors[0], width=1)
-        wd.line((48, y, 92, y - 23), fill=colors[0], width=1)
-    return floor, wall
-
-
 def title_art() -> Image.Image:
     rnd = rng_for("title")
     image = paper_texture((1280, 720), "title", (7, 18, 30)).convert("RGBA")
@@ -328,12 +311,8 @@ def object_sheet(object_id: str) -> tuple[Image.Image, dict]:
         draw = ImageDraw.Draw(image)
         ox = frame * 64
         draw.ellipse((ox + 14, 64, ox + 52, 73), fill=(0, 0, 0, 80))
-        if object_id == "door":
-            draw.polygon([(ox + 17, 14), (ox + 48, 9 + frame * 2), (ox + 48, 66), (ox + 17, 69)], fill=colors[0], outline=colors[1])
-        elif object_id == "chest":
-            lid_y = 30 - frame * 5
-            draw.rectangle((ox + 15, 36, ox + 50, 63), fill=colors[2], outline=colors[1])
-            draw.polygon([(ox + 15, 36), (ox + 20, lid_y), (ox + 46, lid_y), (ox + 50, 36)], fill=colors[0], outline=colors[1])
+        if object_id in {"door", "chest", "trap", "echo", "landmark"}:
+            image.paste(scenery.relic(object_id, frame), (ox, 0))
         elif object_id in {"fire", "portal", "fountain", "shrine", "magic"}:
             radius = 10 + frame * 2
             draw.ellipse((ox + 32 - radius, 38 - radius, ox + 32 + radius, 38 + radius), fill=colors[frame % 4][:3] + (180,))
@@ -345,6 +324,24 @@ def object_sheet(object_id: str) -> tuple[Image.Image, dict]:
         "directions": ["state"], "frames_per_direction": 4,
         "animations": {"animate": [{"direction": "state", "frame": i, "rect": [i * 64, 0, 64, 80]} for i in range(4)]},
     }
+
+
+def generate_scenery(themes: list[dict]) -> list[dict]:
+    records: list[dict] = []
+    for theme in themes:
+        floor, wall = scenery.terrain(theme, rng_for)
+        save_png(floor, theme["floor_tile"].removeprefix("res://"), records, "floor_tile", {
+            "content_id": theme["id"], "pivot": [48, 24], "frame_width": 96, "frame_height": 48, "variants": 4})
+        save_png(wall, theme["wall_tile"].removeprefix("res://"), records, "wall_tile", {
+            "content_id": theme["id"], "pivot": [48, 112], "frame_width": 96, "frame_height": 136,
+            "variants": 4, "cutaways": 2})
+    save_png(scenery.crossings(rng_for), "assets/tiles/crossings.png", records, "crossings", {
+        "pivot": [48, 24], "frame_width": 96, "frame_height": 48, "variants": 9})
+    save_png(scenery.backdrop(rng_for("ruins")), "assets/environments/ruins.png", records, "backdrop")
+    for object_id in ["door", "chest", "trap", "echo", "landmark"]:
+        sheet, metadata = object_sheet(object_id)
+        save_png(sheet, f"assets/sprites/objects/{object_id}.png", records, "object_sheet", {"content_id": object_id, **metadata})
+    return records
 
 
 def generate() -> list[dict]:
@@ -377,20 +374,22 @@ def generate() -> list[dict]:
         sheet, metadata = actor_sheet(f"player_{presentation}", PLAYER_ANIMATIONS, DIRECTIONS_8)
         save_png(sheet, f"assets/sprites/player/player_{presentation}.png", manifest, "player_sheet", {"content_id": f"player_{presentation}", **metadata})
         save_png(portrait(f"player_{presentation}"), f"assets/portraits/player_{presentation}.png", manifest, "portrait", {"content_id": f"player_{presentation}", "pivot": [96, 220]})
+    manifest.extend(generate_scenery(themes))
     for index, theme in enumerate(themes):
-        floor, wall = tile_images(theme)
-        save_png(floor, theme["floor_tile"].removeprefix("res://"), manifest, "floor_tile", {"content_id": theme["id"], "pivot": [48, 24]})
-        save_png(wall, theme["wall_tile"].removeprefix("res://"), manifest, "wall_tile", {"content_id": theme["id"], "pivot": [48, 92]})
         save_png(loading_illustration(theme, index), f"assets/environments/loading_{index:02d}.png", manifest, "loading_art", {"content_id": theme["id"], "pivot": [320, 180]})
-    for object_id in ["door", "chest", "trap", "portal", "shrine", "fountain", "fire", "magic", "ice_hazard", "lava_hazard"]:
+    for object_id in ["portal", "shrine", "fountain", "fire", "magic", "ice_hazard", "lava_hazard"]:
         sheet, metadata = object_sheet(object_id)
         save_png(sheet, f"assets/sprites/objects/{object_id}.png", manifest, "object_sheet", {"content_id": object_id, **metadata})
     save_png(title_art(), "assets/ui/title_background.png", manifest, "title_art", {"pivot": [640, 360]})
     save_png(logo_image(), "assets/ui/logo.png", manifest, "logo", {"pivot": [360, 110]})
+    write_manifest(manifest)
+    return manifest
+
+
+def write_manifest(manifest: list[dict]) -> None:
     manifest.sort(key=lambda entry: entry["path"])
     manifest_path = ensure_parent("assets/generated/art_manifest.json")
     manifest_path.write_text(json.dumps({"version": 1, "seed": SEED, "assets": manifest}, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-    return manifest
 
 
 def check() -> int:
@@ -416,9 +415,17 @@ def check() -> int:
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--check", action="store_true")
+    parser.add_argument("--scenery", action="store_true", help="Regenerate only terrain, backdrop and world props")
     args = parser.parse_args()
     if args.check:
         return check()
+    if args.scenery:
+        prior = json.loads((ROOT / "assets/generated/art_manifest.json").read_text(encoding="utf-8"))["assets"]
+        records = generate_scenery(read_json("content/world/themes.json"))
+        updated_paths = {record["path"] for record in records}
+        write_manifest([r for r in prior if r["path"] not in updated_paths] + records)
+        print(f"Generated {len(records)} scenery assets with seed {SEED}")
+        return 0
     manifest = generate()
     print(f"Generated {len(manifest)} original raster assets with seed {SEED}")
     return 0

@@ -5,11 +5,12 @@ signal return_to_menu
 
 const TILE_WIDTH := IsometricCamera.TILE_WIDTH
 const TILE_HEIGHT := IsometricCamera.TILE_HEIGHT
-const PLAYER_ANIMATIONS := ["idle", "walk", "run", "melee_attack", "ranged_attack", "cast", "hit", "block", "evade", "use_item", "interact", "open_container", "death", "victory", "level_up"]
+const PLAYER_ANIMATIONS := ["idle", "walk", "run", "melee_attack", "ranged_attack", "cast", "hit", "block", "use_item", "interact", "death", "victory"]
 const ENEMY_ANIMATIONS := ["idle", "move", "attack", "hit", "special", "death"]
 const NPC_ANIMATIONS := ["idle", "walk", "interact", "sleep"]
 
 var level: Dictionary = {}
+var chapter: Dictionary = {}
 var depth := 0
 var player: Dictionary = {}
 var enemies: Array[Dictionary] = []
@@ -18,7 +19,6 @@ var discovered: Dictionary = {}
 var combat_log: PackedStringArray = []
 var item_catalog: Dictionary = {}
 var spell_catalog: Dictionary = {}
-var enemy_catalog: Array = []
 var hud_label: RichTextLabel
 var log_label: RichTextLabel
 var help_label: Label
@@ -63,11 +63,10 @@ func _ready() -> void:
 		item_catalog[item.id] = item
 	for spell: Dictionary in ContentDB.all("spells"):
 		spell_catalog[spell.id] = spell
-	enemy_catalog = ContentDB.all("enemies")
 	_build_hud()
 	resized.connect(_layout_interface)
 	_restore_or_start()
-	_enter_depth(int(GameSession.state.get("world", {}).get("floor", 0)))
+	_enter_depth(int(GameSession.state.get("world", {}).get("floor", 0)), true)
 	_layout_interface()
 	WebBridge.set_screen("gameplay")
 	WebBridge.set_value("turn", int(GameSession.state.world.turn))
@@ -181,6 +180,16 @@ func _build_hud() -> void:
 	_add_quick_button("Pause", _show_pause, "ui_cancel")
 
 	modal = PanelContainer.new()
+	# Paint beyond the content box without moving chart or inventory hit targets.
+	var frame := StyleBoxFlat.new()
+	frame.bg_color = Color("#0d1e2d")
+	frame.border_color = Color("#bc985f")
+	frame.set_border_width_all(1)
+	frame.set_corner_radius_all(5)
+	frame.set_content_margin_all(0.0)
+	frame.set_expand_margin_all(18.0)
+	frame.shadow_size = 8
+	modal.add_theme_stylebox_override("panel", frame)
 	modal.visible = false
 	modal.z_index = 100
 	add_child(modal)
@@ -271,6 +280,8 @@ func _toggle_sidebar() -> void:
 
 
 func _restore_or_start() -> void:
+	combat_log.clear()
+	turn_seed = 0
 	var stored: Dictionary = GameSession.state.get("player", {})
 	if stored.is_empty():
 		stored = {
@@ -284,7 +295,7 @@ func _restore_or_start() -> void:
 	player["base_armor"] = int(player.get("base_armor", player.get("armor", 1)))
 	player["position"] = Vector2i.ZERO
 	player["alive"] = int(player.get("health", 1)) > 0
-	if GameSession.state.inventory.is_empty():
+	if GameSession.state.inventory.is_empty() and GameSession.state.get("player", {}).is_empty():
 		GameSession.state.inventory = [
 			{"id": "weapon_club", "count": 1, "identified": true, "state": "ordinary"},
 			{"id": "consumable_redroot_draught", "count": 2, "identified": true, "state": "ordinary"},
@@ -294,10 +305,11 @@ func _restore_or_start() -> void:
 	_apply_equipment_stats()
 
 
-func _enter_depth(new_depth: int) -> void:
+func _enter_depth(new_depth: int, resuming: bool = false) -> void:
 	depth = new_depth
 	var themes := ContentDB.all("themes")
-	var theme: Dictionary = themes[depth % themes.size()] if not themes.is_empty() else {"id": "theme_unknown", "name": "Unknown Vault"}
+	var theme: Dictionary = themes[depth % themes.size()]
+	chapter = ContentDB.get_entry("chapters", theme.id)
 	var generator := DungeonGenerator.new()
 	level = generator.generate(int(GameSession.state.seed) + depth * 104729, theme.id, depth)
 	if level.is_empty():
@@ -306,27 +318,37 @@ func _enter_depth(new_depth: int) -> void:
 	floor_texture = load(theme.floor_tile)
 	wall_texture = load(theme.wall_tile)
 	AudioDirector.play_music(theme.ambient_track)
+	discovered.clear()
+	effect_state.clear()
 	player.position = level.start
 	enemies.clear()
-	var rooms: Array = level.rooms
-	var enemy_limit := 5 if GameSession.state.difficulty == "story" else (8 if GameSession.state.difficulty == "grim" else 7)
-	for i in range(1, mini(rooms.size() - 1, enemy_limit)):
-		var definition: Dictionary = enemy_catalog[(depth * 4 + i) % enemy_catalog.size()]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(level.seed) + 101
+	var rooms: Array = level.rooms.slice(1, -1)
+	var count := 3 if GameSession.state.difficulty == "story" else (6 if GameSession.state.difficulty == "grim" else 4)
+	var offset := rng.randi_range(0, chapter.encounters.size() - 1)
+	while not rooms.is_empty() and enemies.size() < count:
+		var room: Rect2i = rooms.pop_at(rng.randi_range(0, rooms.size() - 1))
+		var position := room.position + room.size / 2
+		if position.distance_squared_to(level.start) < 49:
+			continue
+		var i := enemies.size()
+		var id: String = chapter.encounters[(offset + i) % chapter.encounters.size()]
+		var definition := ContentDB.get_entry("enemies", id)
 		var stats: Dictionary = definition.stats
-		var max_health := int(stats.health)
+		var max_health := mini(int(stats.health), 15 + depth * 3)
 		enemies.append({
 			"id": "%s_%d" % [definition.id, i], "definition_id": definition.id, "name": definition.name,
-			"position": rooms[i].position + rooms[i].size / 2, "home": rooms[i].position + rooms[i].size / 2,
+			"position": position, "home": position,
 			"health": max_health, "max_health": max_health, "armor": 1 + depth / 4,
 			"accuracy": int(stats.accuracy), "evasion": int(stats.evasion), "might": int(stats.might),
 			"speed": int(stats.speed), "resistances": definition.resistances,
 			"vision": int(definition.perception.vision), "hearing": int(definition.perception.hearing),
 			"archetype": definition.ai_archetype, "reach": 1, "range": 6,
-			"state": "idle", "last_known": Vector2i.ZERO, "memory_turns": 0, "alive": true,
+			"state": "idle", "last_known": position, "memory_turns": 0, "alive": true,
 			"direction": "s", "animation": "idle", "animation_started": 0,
 		})
-	var npc_definitions := ContentDB.all("npcs")
-	var npc_definition: Dictionary = npc_definitions[(depth * 3 + 5) % npc_definitions.size()]
+	var npc_definition := ContentDB.get_entry("npcs", chapter.witness)
 	var npc_position: Vector2i = level.start
 	for direction: Vector2i in GridPathfinder.DIRECTIONS:
 		var candidate: Vector2i = level.start + direction
@@ -339,16 +361,29 @@ func _enter_depth(new_depth: int) -> void:
 		"sprite": npc_definition.sprite, "portrait": npc_definition.portrait,
 		"activity": _scheduled_activity(npc_definition)
 	}
+	var checkpoint: Dictionary = GameSession.state.world.get("checkpoint", {})
+	var restored := FloorCheckpoint.restore(checkpoint, level, player, enemies, discovered)
+	if restored:
+		turn_seed = int(checkpoint.turn_seed)
+	else:
+		GameSession.state.world.erase("checkpoint")
 	GameSession.state.world.floor = depth
-	GameSession.state.world.location = theme.id
+	GameSession.state.world.location = "postgame_greywake" if GameSession.state.flags.get("campaign_complete", false) else theme.id
 	place_label.text = "%s  •  DEPTH %d" % [String(theme.name).to_upper(), depth + 1]
 	_recalculate_visibility()
-	_log("[color=#e0bd76]Entered %s[/color] — depth %d — seed %d" % [theme.name, depth + 1, int(level.seed)])
-	_advance_campaign_for_depth()
+	_log("[color=#e0bd76]%s[/color]  •  %s" % [theme.name, chapter.echo])
+	_log("%s: speak to %s for a route. %s: view chart." % [
+		SettingsService.primary_binding_text("interact"), npc.name, SettingsService.primary_binding_text("map")])
+	_advance_campaign_for_depth(restored)
 	_unlock_practice_spell()
-	if GameSession.state.difficulty == "story" and depth > 0:
-		player.health = mini(int(player.max_health), int(player.health) + int(player.max_health) / 3)
-		player.mana = mini(int(player.max_mana), int(player.mana) + int(player.max_mana) / 3)
+	# Stair recovery is a travel reward, never a side effect of resuming an
+	# older save whose layout does not carry a compatible floor checkpoint.
+	if not restored and depth > 0 and not resuming:
+		var rest := 1.0 if GameSession.state.difficulty == "story" else (0.25 if GameSession.state.difficulty == "journey" else 0.0)
+		player.health = mini(int(player.max_health), int(player.health) + roundi(int(player.max_health) * rest))
+		player.mana = mini(int(player.max_mana), int(player.mana) + roundi(int(player.max_mana) * rest))
+	WebBridge.set_value("floor", depth + 1)
+	WebBridge.set_value("turn", int(GameSession.state.world.turn))
 	_update_hud()
 	camera_model.set_zoom(float(SettingsService.get_value("world_zoom")))
 	_layout_interface()
@@ -483,7 +518,8 @@ func _try_move(direction: Vector2i) -> void:
 	_start_player_animation("walk")
 	player.position = target
 	camera_model.focus_grid(player.position)
-	var noise := 1
+	var terrain: String = level.tiles[target.y][target.x]
+	var noise := 3 if terrain == "water" else (2 if terrain == "bridge" else 1)
 	for object: Dictionary in level.objects:
 		if object.position == target and object.type == "trap" and bool(object.hidden) and not bool(object.disarmed):
 			var trap_damage := 3 + depth
@@ -493,7 +529,12 @@ func _try_move(direction: Vector2i) -> void:
 			_log("[color=#e88768]A hidden trap deals %d damage![/color]" % trap_damage)
 			noise = 3
 	if target == level.exit:
-		_log("Stairs lead onward. Press %s to descend." % SettingsService.primary_binding_text("interact"))
+		_log("Gold stair. Press %s to continue." % SettingsService.primary_binding_text("interact"))
+	else:
+		for site: Dictionary in level.objects:
+			if site.type in ["echo", "landmark"] and not site.opened and site.position.distance_squared_to(target) <= 2:
+				_log("[color=#9ed8e3]%s: %s[/color]" % [SettingsService.primary_binding_text("interact"), chapter[site.type]])
+				break
 	_finish_player_action(noise)
 
 
@@ -616,6 +657,8 @@ func _run_enemy_turns(noise: int) -> void:
 				occupied[other.position] = true
 		var action := AIPlanner.choose_action(enemies[index], player, level.tiles, occupied)
 		match action.type:
+			"idle":
+				enemies[index].state = "idle"
 			"move", "retreat":
 				if not occupied.has(action.target) and action.target != player.position:
 					enemies[index]["direction"] = _direction_name(action.target - enemies[index].position)
@@ -663,8 +706,8 @@ func _search() -> void:
 
 
 func _interact() -> void:
-	if not npc.is_empty() and npc.position.distance_squared_to(player.position) <= 2:
-		_show_dialogue(npc.definition_id, "dialogue_%s_00" % npc.definition_id)
+	if not player.alive:
+		_show_game_over()
 		return
 	if player.position == level.exit:
 		if depth >= 11:
@@ -672,42 +715,69 @@ func _interact() -> void:
 		else:
 			_enter_depth(depth + 1)
 		return
+	if not npc.is_empty() and npc.position.distance_squared_to(player.position) <= 2:
+		_show_witness()
+		return
+	# Prefer the object underfoot, then a choice, then the nearest supply.
+	var nearby: Array[Dictionary] = []
 	for object: Dictionary in level.objects:
-		if object.position.distance_squared_to(player.position) > 2:
+		if object.position.distance_squared_to(player.position) > 2 or not visible_tiles.has(object.position):
 			continue
-		if object.type == "chest" and not bool(object.opened):
-			object.opened = true
-			AudioDirector.play_sfx("res://assets/sounds/environment/chest_open.wav")
-			var item: Dictionary = ContentDB.all("items")[(depth * 17 + int(GameSession.state.world.turn)) % ContentDB.all("items").size()]
-			GameSession.state.inventory = InventoryRules.add_item(GameSession.state.inventory, item.id, 1, item_catalog)
-			_log("[color=#e0bd76]Chest opened: %s.[/color]" % item.name)
-			_finish_player_action(2)
+		if object.get("hidden", false) or object.get("opened", false) or object.get("taken", false):
+			continue
+		if object.type == "trap" or (object.type == "locked_door" and not object.locked):
+			continue
+		if object.position == player.position:
+			nearby.push_front(object)
+		else:
+			nearby.append(object)
+	if nearby.is_empty():
+		_log("Nothing nearby answers your hand.")
+		return
+	var target := nearby.front() as Dictionary
+	match target.type:
+		"echo":
+			_show_echo()
 			return
-		if object.type == "key" and not bool(object.taken):
-			object.taken = true
+		"landmark":
+			_read_landmark(target)
+			return
+		"chest":
+			var pool := ContentDB.all("items").filter(func(item: Dictionary) -> bool: return item.category != "quest")
+			var item: Dictionary = pool[posmod(int(level.seed) + target.position.x * 37 + target.position.y * 113, pool.size())]
+			if GameSession.state.inventory.size() >= InventoryRules.MAX_SLOTS:
+				_log("No room in your pack. Make a space before opening the chest.")
+				return
+			GameSession.state.inventory = InventoryRules.add_item(GameSession.state.inventory, item.id, 1, item_catalog)
+			target.opened = true
+			AudioDirector.play_sfx("res://assets/sounds/environment/chest_open.wav")
+			_log("[color=#e0bd76]Chest opened: %s.[/color]" % item.name)
+		"key":
+			target.taken = true
 			GameSession.state.flags["has_floor_key_%d" % depth] = true
 			_log("You take the floor's iron key.")
-			_finish_player_action(1)
-			return
-		if object.type == "locked_door" and bool(object.locked):
-			if bool(GameSession.state.flags.get("has_floor_key_%d" % depth, false)):
-				object.locked = false
-				_log("[color=#a8d49d]The floor key turns. The old lock yields.[/color]")
-				AudioDirector.play_sfx("res://assets/sounds/environment/door_open.wav")
-			else:
-				_log("The door is locked. Its key must be somewhere on this floor.")
-			_finish_player_action(1)
-			return
-		if object.type == "secret_door" and not bool(object.hidden) and not bool(object.opened):
-			object.opened = true
-			_log("[color=#a8d49d]A hidden seam opens into a narrow treasure recess.[/color]")
-			_finish_player_action(1)
-			return
-	_log("Nothing nearby answers your hand.")
+		"locked_door":
+			if not GameSession.state.flags.get("has_floor_key_%d" % depth, false):
+				_log("The strongbox is locked. Its key must be somewhere on this floor.")
+				return
+			target.locked = false
+			player.silver = int(player.silver) + 20 + depth
+			_log("[color=#a8d49d]The lock yields: %d silver.[/color]" % (20 + depth))
+			AudioDirector.play_sfx("res://assets/sounds/environment/door_open.wav")
+		"secret_door":
+			target.opened = true
+			player.silver = int(player.silver) + 12
+			_log("[color=#a8d49d]An old tithe of 12 silver waits behind the seam.[/color]")
+	_finish_player_action(2 if target.type == "chest" else 1)
+
+
+func _capture_checkpoint() -> void:
+	GameSession.state.player = _serializable_player()
+	GameSession.state.world.checkpoint = FloorCheckpoint.capture(level, player, enemies, discovered, turn_seed)
 
 
 func _save() -> void:
-	GameSession.state.player = _serializable_player()
+	_capture_checkpoint()
 	var error := SaveService.save_slot(0, GameSession.serialize())
 	AudioDirector.play_sfx("res://assets/sounds/ui/save.wav")
 	_log("[color=#a8d49d]Journey saved atomically.[/color]" if error == OK else "[color=#e88768]Save failed: %s[/color]" % error_string(error))
@@ -723,7 +793,7 @@ func _load() -> void:
 	GameSession.restore(loaded)
 	AudioDirector.play_sfx("res://assets/sounds/ui/load.wav")
 	_restore_or_start()
-	_enter_depth(int(loaded.get("world", {}).get("floor", 0)))
+	_enter_depth(int(loaded.get("world", {}).get("floor", 0)), true)
 	_log("[color=#a8d49d]Journey restored.[/color]")
 
 
@@ -810,22 +880,39 @@ func _log(message: String) -> void:
 		log_label.text = "[b]EVENTS[/b]\n\n" + "\n".join(combat_log)
 
 
+func _objective() -> String:
+	if GameSession.state.flags.get("campaign_complete", false):
+		return "The Bell has your answer."
+	if player.position == level.exit:
+		return "%s: answer the Bell." % SettingsService.primary_binding_text("interact") if depth == 11 else "%s: descend the gold stair." % SettingsService.primary_binding_text("interact")
+	if not GameSession.state.flags.has("met_" + String(npc.definition_id)):
+		return "%s: ask %s for a route." % [SettingsService.primary_binding_text("interact"), npc.name]
+	if BellChronicle.picked(GameSession.state.flags, chapter).is_empty():
+		return "Seek the cyan echo. %s: chart." % SettingsService.primary_binding_text("map")
+	return "Reach the gold stair. %s: chart." % SettingsService.primary_binding_text("map")
+
+
 func _update_hud() -> void:
 	if hud_label == null:
 		return
-	var quest_state: Dictionary = GameSession.state.quests.get("quest_homecoming_in_iron", GameSession.state.quests.get("homecoming", {"state": "active"}))
+	var quest := ContentDB.get_entry("quests", chapter.quest)
+	var echoes := 0
+	for key: String in GameSession.state.flags:
+		if key.begins_with("echo_"):
+			echoes += 1
+	WebBridge.set_value("echo_count", echoes)
 	hud_label.text = (
 		"[font_size=25][color=#f1e3c4]%s[/color][/font_size]\n[color=#aebcc0]%s • level %d[/color]\n\n" +
 		"[color=#e7796b][b]HEALTH[/b][/color]  %d / %d\n[color=#79c8e3][b]FOCUS[/b][/color]   %d / %d\n" +
 		"Armor %d  •  Evasion %d\nMight %d  •  Finesse %d  •  Resolve %d\n\n" +
-		"[color=#e0bd76][b]CURRENT OBJECTIVE[/b][/color]\nHomecoming in Iron\n[color=#bdc8c8]%s — seek Maelin's trail in the barrows.[/color]\n\n" +
-		"Depth %d / 12  •  Turn %d\nSilver %d  •  Seed %d\nWorld zoom %d%%"
+		"[color=#e0bd76][b]%s[/b][/color]\n[color=#bdc8c8]%s[/color]\n\n" +
+		"Depth %d / 12  •  Turn %d\nSilver %d  •  Echoes %d / 12\nWorld zoom %d%%"
 	) % [
 		player.get("name", "Wayfarer"), player.get("background", "Returned Apprentice"), int(player.get("level", 1)),
 		int(player.health), int(player.max_health), int(player.mana), int(player.max_mana),
 		int(player.armor), int(player.evasion), int(player.might), int(player.finesse), int(player.resolve),
-		String(quest_state.get("state", "active")).capitalize(),
-		depth + 1, int(GameSession.state.world.turn), int(player.get("silver", 0)), int(GameSession.state.seed), roundi(camera_model.zoom * 100.0),
+		quest.name, _objective(),
+		depth + 1, int(GameSession.state.world.turn), int(player.get("silver", 0)), echoes, roundi(camera_model.zoom * 100.0),
 	]
 	if debug_enabled:
 		hud_label.text += "\n\n[color=#9ed8e3][b]DEVELOPER OVERLAY[/b][/color]\nFPS %d • actors %d\nVisible %d • discovered %d\nMap attempt %d • objects %d\nDraw calls %d\nTile (%d, %d) • iso (%.0f, %.0f)\nCamera (%.0f, %.0f) • zoom %.2f" % [
@@ -1034,6 +1121,7 @@ func _show_spellbook() -> void:
 		if not spell.is_empty():
 			lines.append("[color=#9ed8e3]%s[/color] — %s\nFocus %d • range %d • %s • power %d" % [spell.name, spell.discipline.capitalize(), int(spell.mana_cost), int(spell.range), spell.shape, int(spell.power)])
 	_show_modal("The Eight Practices", "\n\n".join(lines) + "\n\nPress %s in the world to cast the first prepared working." % SettingsService.primary_binding_text("cast_prepared"))
+	modal_body.custom_minimum_size.y = maxf(175.0, 445.0 - lines.size() * 40.0)
 	for spell_id: String in GameSession.state.known_spells:
 		var spell: Dictionary = spell_catalog.get(spell_id, {})
 		if not spell.is_empty():
@@ -1052,22 +1140,56 @@ func _prepare_spell(spell_id: String) -> void:
 
 
 func _show_journal() -> void:
-	var lines := PackedStringArray()
-	for quest: Dictionary in ContentDB.all("quests").slice(0, 8):
-		var state: Dictionary = GameSession.state.quests.get(quest.id, {})
-		lines.append("[color=#e0bd76]%s[/color]\n%s%s" % [quest.name, quest.summary, "\nState: " + String(state.get("state", "not begun")) if not state.is_empty() else ""])
-	_show_modal("Quest Journal", "\n\n".join(lines))
+	WebBridge.set_screen("journal")
+	var lines := PackedStringArray(["[color=#9ed8e3]NOW  •  %s[/color]" % _objective()])
+	for i in range(depth, -1, -1):
+		var theme: Dictionary = ContentDB.all("themes")[i]
+		var entry := ContentDB.get_entry("chapters", theme.id)
+		var quest := ContentDB.get_entry("quests", entry.quest)
+		var witness := ContentDB.get_entry("npcs", entry.witness)
+		lines.append("[color=#e0bd76][b]%02d   %s[/b]   /   %s[/color]" % [i + 1, theme.name, quest.name])
+		lines.append(quest.summary)
+		if GameSession.state.flags.get("met_" + String(entry.witness), false):
+			lines.append("[color=#9ed8e3]%s[/color]   %s" % [witness.name, entry.opening])
+		var picked := BellChronicle.picked(GameSession.state.flags, entry)
+		if not picked.is_empty():
+			var heading: String = ContentDB.get_entry("quests", entry.side).name if entry.has("side") else entry.echo
+			lines.append("[color=#a8d49d]%s[/color]   %s %s" % [heading, picked.label, picked.result])
+		var note: String = GameSession.state.flags.get("note_" + String(entry.id), "")
+		if not note.is_empty():
+			lines.append("[color=#efc685]%s[/color]   %s" % [entry.landmark, note])
+		lines.append("")
+	_show_modal("The Bell Below   /   Journal", "\n".join(lines))
 
 
 func _show_map_help() -> void:
-	_show_modal("Map & Legend", "Gold stair: transition • red mark: hostile • pale blue figure: you • amber square: chest • violet mark: trap or secret\n\nDiscovered tiles remain on the map while current line of sight is brightly lit. Procedural floors are replayable from seed %d." % int(GameSession.state.seed))
+	WebBridge.set_screen("chart")
+	var chart := VaultChart.new()
+	chart.name = "VaultChart"
+	chart.level = level
+	chart.seen = discovered
+	chart.traveler = player.position
+	chart.host = npc.position
+	chart.host_marked = GameSession.state.flags.get("met_" + String(npc.definition_id), false)
+	chart.surveyed = GameSession.state.flags.has("note_" + String(chapter.id))
+	for enemy in enemies:
+		if enemy.alive and visible_tiles.has(enemy.position):
+			chart.threats.append(enemy.position)
+	var legend := "[b]White[/b]  You     [color=#98da8f]Green[/color]  %s     [color=#fa7761]Red[/color]  Threat     [color=#e0bd76]Gold steps[/color]  Exit\n" % npc.name
+	legend += "[color=#7ae4ef]Cyan ring[/color]  %s     [color=#ffae51]Amber ring[/color]  %s\n" % [chapter.echo, chapter.landmark]
+	legend += "Gold line: a route to the stair. Watch for traps." if chart.host_marked or chart.surveyed else "Talk to %s for a route. Visit the amber shrine for a full survey." % npc.name
+	_show_modal("Chart   /   " + ContentDB.get_entry("themes", level.theme).name, legend)
+	modal_body.custom_minimum_size = Vector2(700, 92)
+	modal_actions.add_child(chart)
 
 
 func _show_modal(title_text: String, body_text: String) -> void:
 	for child in modal_actions.get_children():
+		modal_actions.remove_child(child)
 		child.queue_free()
 	modal_title.text = title_text
 	modal_body.text = body_text
+	modal_body.scroll_to_line(0)
 	modal_body.custom_minimum_size = Vector2(700, 430)
 	modal_body.fit_content = false
 	modal.visible = true
@@ -1126,26 +1248,63 @@ func _use_item(stack_index: int) -> void:
 	_finish_player_action(1)
 
 
-func _show_dialogue(npc_id: String, node_id: String) -> void:
-	var definition := ContentDB.get_entry("npcs", npc_id)
-	var node := ContentDB.get_entry("dialogue", node_id)
-	if definition.is_empty() or node.is_empty():
-		_log("They have nothing to say just now.")
-		return
-	GameSession.state.flags["met_%s" % npc_id] = true
-	_show_modal(definition.name, "[img=96x120]%s[/img]\n[color=#9ed8e3]%s[/color]\n\n%s\n\n[i]%s[/i]" % [
-		definition.portrait, definition.role.capitalize(), node.text.trim_prefix(definition.name + ": "), definition.voice
-	])
-	for choice: Dictionary in node.choices:
-		var next_id: String = choice.next
-		_add_modal_action(choice.text, func() -> void:
-			if next_id.is_empty():
-				modal.visible = false
-			else:
-				_show_dialogue(npc_id, next_id)
-		)
-	if definition.role in ["merchant", "smith", "healer", "lockwright", "spell teacher"]:
+func _show_witness() -> void:
+	WebBridge.set_screen("witness")
+	var definition := ContentDB.get_entry("npcs", npc.definition_id)
+	GameSession.state.flags["met_" + String(npc.definition_id)] = true
+	var carry := ""
+	if depth > 0:
+		var prior := ContentDB.get_entry("chapters", ContentDB.all("themes")[depth - 1].id)
+		var decision := BellChronicle.picked(GameSession.state.flags, prior)
+		if not decision.is_empty():
+			carry = "[color=#e0bd76]%s[/color]\n\n" % decision.carry
+	_show_modal(npc.name, "[img=96x120]%s[/img]\n\n%s%s\n\n[color=#9ed8e3]Route marked on your chart. Look for the cyan ring: %s.[/color]" % [
+		npc.portrait, carry, chapter.opening, chapter.echo])
+	modal_body.custom_minimum_size.y = 310
+	_add_modal_action(chapter.question, func() -> void:
+		_show_modal(npc.name, "[color=#9ed8e3]%s[/color]\n\n%s" % [chapter.question, chapter.answer])
+		_add_modal_action("Back", _show_witness)
+	)
+	_add_modal_action("See the route", _show_map_help)
+	if not definition.services.is_empty():
 		_add_modal_action("Ask about services", func() -> void: _show_merchant(definition))
+	_update_hud()
+
+
+func _show_echo() -> void:
+	WebBridge.set_screen("echo")
+	_show_modal(chapter.echo, "[color=#9ed8e3]THE GLASS REMEMBERS[/color]\n\n%s\n\n[i]Choose a response, or close to decide later.[/i]" % chapter.dilemma)
+	modal_body.custom_minimum_size.y = 260
+	for choice: Dictionary in chapter.choices:
+		_add_modal_action("%s    /    %s" % [choice.label, BellChronicle.BOONS[choice.faction]], func() -> void:
+			_resolve_echo(choice)
+		)
+
+
+func _resolve_echo(choice: Dictionary) -> void:
+	if not BellChronicle.decide(GameSession.state, chapter, choice, player, level.objects):
+		return
+	_gain_xp(20 + depth * 4)
+	_log("[color=#9ed8e3]%s   •   %s[/color]" % [chapter.echo, BellChronicle.BOONS[choice.faction]])
+	var outcome := "%s\n\n[color=#a8d49d]%s   •   %d XP[/color]" % [choice.result, BellChronicle.BOONS[choice.faction], 20 + depth * 4]
+	if chapter.has("side"):
+		outcome += "\n\nCompleted: %s" % ContentDB.get_entry("quests", chapter.side).name
+	_show_modal(chapter.echo, outcome)
+	_update_hud()
+	queue_redraw()
+
+
+func _read_landmark(site: Dictionary) -> void:
+	site.opened = true
+	var note: String = chapter.notes[posmod(int(level.seed) ^ (int(level.seed) >> 5), chapter.notes.size())]
+	GameSession.state.flags["note_" + String(chapter.id)] = note
+	player.health = int(player.max_health)
+	player.mana = int(player.max_mana)
+	_log("[color=#e0bd76]%s: chart filled in, health and focus restored.[/color]" % chapter.landmark)
+	_show_modal(chapter.landmark, "%s\n\n[color=#e0bd76]The shrine restores your health and focus. A rubbing reveals the whole floor.[/color]" % note)
+	_add_modal_action("See the full chart", _show_map_help)
+	_update_hud()
+	queue_redraw()
 
 
 func _show_merchant(definition: Dictionary) -> void:
@@ -1156,6 +1315,7 @@ func _show_merchant(definition: Dictionary) -> void:
 	for item: Dictionary in stock:
 		lines.append("[img=40x40]%s[/img] [color=#e0bd76]%s[/color] — %d silver" % [item.icon, item.name, InventoryRules.merchant_price(item, 0, true)])
 	_show_modal("Trade — %s" % definition.name, "\n\n".join(lines))
+	modal_body.custom_minimum_size.y = 180
 	for item: Dictionary in stock:
 		var price := InventoryRules.merchant_price(item, 0, true)
 		_add_modal_action("Buy %s — %d silver" % [item.name, price], func() -> void:
@@ -1184,10 +1344,11 @@ func _show_merchant(definition: Dictionary) -> void:
 
 
 func _show_pause() -> void:
-	_show_modal("Journey Paused", "The tactical world waits without advancing a turn.\n\nManual slots are independent from the slot-1 quick save.")
+	_show_modal("Journey Paused", "The tactical world waits without advancing a turn.\n\nSlot 1 is the quick save. Use slots 2–5 to keep a separate checkpoint.")
+	modal_body.custom_minimum_size.y = 180
 	for slot in range(SaveService.SLOT_COUNT):
 		_add_modal_action("Save to slot %d" % (slot + 1), func() -> void:
-			GameSession.state.player = _serializable_player()
+			_capture_checkpoint()
 			var error := SaveService.save_slot(slot, GameSession.serialize())
 			_log("Saved to slot %d." % (slot + 1) if error == OK else "Save failed.")
 			modal.visible = false
@@ -1198,18 +1359,22 @@ func _show_pause() -> void:
 	)
 
 
-func _advance_campaign_for_depth() -> void:
-	var main_quests: Array = ContentDB.all("quests").filter(func(quest: Dictionary) -> bool: return quest.type == "main")
-	var quest_index := mini(main_quests.size() - 1, int(floori(depth * main_quests.size() / 12.0)))
-	for index in range(quest_index):
-		GameSession.state.quests[main_quests[index].id] = {"state": "complete", "stage": main_quests[index].stages.size(), "progress": 0, "choices": []}
-	var current: Dictionary = main_quests[quest_index]
-	if not GameSession.state.quests.has(current.id):
-		GameSession.state.quests[current.id] = {"state": "active", "stage": 0, "progress": 0, "choices": []}
+func _advance_campaign_for_depth(restored: bool) -> void:
+	for quest: Dictionary in ContentDB.all("quests"):
+		if quest.type != "main":
+			continue
+		GameSession.state.quests = QuestEngine.start(GameSession.state.quests, quest.id)
+		if quest.id == chapter.quest:
+			break
+		var state: Dictionary = GameSession.state.quests[quest.id]
+		state.state = "complete"
+		state.stage = quest.stages.size()
+	if restored:
+		return
 	if depth == 4:
-		_show_modal("ACT II — WINTER OWES A DEBT", "Beyond the Underbell, falling snow stops in midair. Maelin's trail crosses the Lorn Shelf, and something there has learned to preserve a moment by killing everything that might change it.")
+		_show_modal("ACT II   /   Winter Owes a Debt", "Senn catches a flake of snow between his finger and thumb. Where it should melt, it grows a tiny root. Another root reaches down through the ice. Far below, something is tapping out three syllables.")
 	elif depth == 8:
-		_show_modal("ACT III — THE COUNTERWEIGHT ROAD", "The three tuning names open a road that climbs as often as it descends. Above the clouds, Rime-Crown holds the Bell's counterweight—and Maelin's unfinished answer.")
+		_show_modal("ACT III   /   The Counterweight Road", "Mine. Yours. Enough. The words catch in the brasswork, one by one. A chain as wide as a house starts to rise through the dark. Someone on the far side of the chasm is shouting for help.")
 
 
 func _unlock_practice_spell() -> void:
@@ -1237,25 +1402,44 @@ func _show_game_over() -> void:
 
 
 func _show_ending() -> void:
-	_show_modal("THE BELL'S LAST QUESTION", "The Tallyman releases the counterweight. Every borrowed grief rises around you as light, each one waiting for an answer no machine can give.\n\nWhat should the Bell become?")
+	if GameSession.state.flags.get("campaign_complete", false):
+		_show_epilogue(GameSession.state.flags.ending)
+		return
+	var choice := BellChronicle.picked(GameSession.state.flags, chapter)
+	var parting: String = choice.get("carry", "The Tallyman releases the counterweight.")
+	_show_modal("THE BELL'S LAST QUESTION", "%s\n\nEvery borrowed grief rises around you as light.\n\nWhat should the Bell become?" % parting)
+	modal_body.custom_minimum_size.y = 260
 	_add_modal_action("Silence it and return every private grief", func() -> void: _finish_ending("quiet"))
 	_add_modal_action("Retune it as a consensual shared archive", func() -> void: _finish_ending("archive"))
 	_add_modal_action("Break its housing and free the Choir", func() -> void: _finish_ending("free"))
 
 
 func _finish_ending(ending_id: String) -> void:
+	GameSession.state.flags["campaign_complete"] = true
+	GameSession.state.flags["ending"] = ending_id
+	GameSession.state.world.location = "postgame_greywake"
+	var final_quest: Dictionary = GameSession.state.quests[chapter.quest]
+	final_quest.state = "complete"
+	final_quest.stage = ContentDB.get_entry("quests", chapter.quest).stages.size()
+	final_quest.choices.append(ending_id)
+	_capture_checkpoint()
+	_show_epilogue(ending_id)
+	_update_hud()
+	if SaveService.save_slot(0, GameSession.serialize()) != OK:
+		_log("Could not save your ending. Pause and try a manual save.")
+
+
+func _show_epilogue(ending_id: String) -> void:
 	var endings := {
 		"quiet": ["THE QUIET ENDING", "The Bell falls silent. Stolen sorrow returns to its owners as rain returns to a river. Maelin survives, but forgets the road that brought you both here."],
 		"archive": ["THE SHARED ARCHIVE", "Every memory chooses its keeper. Little Ash hears rain without borrowing anyone else's ears. Greywake appoints witnesses instead of wardens."],
 		"free": ["THE FREE CHOIR", "The housing breaks. A thousand voices depart into stone, storm, moth, and flame. Magic becomes stranger, but no mind below the mountain is property again."],
 	}
-	GameSession.state.flags["campaign_complete"] = true
-	GameSession.state.flags["ending"] = ending_id
-	GameSession.state.world.location = "postgame_greywake"
 	var ending: Array = endings[ending_id]
-	_show_modal(ending[0], "%s\n\nMaelin laughs once, exhausted. The Bell sounds a final, human note.\n\nCAMPAIGN COMPLETE\nSeed %d • Turns %d\n\nThe post-game returns to a changed Greywake, and this seed remains available for another journey." % [ending[1], int(GameSession.state.seed), int(GameSession.state.world.turn)])
+	_show_modal(ending[0], "%s\n\n[color=#e0bd76]GREYWAKE   /   After the answer[/color]\n%s\n\nCAMPAIGN COMPLETE\nSeed %d • Turns %d" % [
+		ending[1], BellChronicle.epilogue(GameSession.state, ContentDB.all("chapters")), int(GameSession.state.seed), int(GameSession.state.world.turn)])
+	_add_modal_action("Return to title", func() -> void: return_to_menu.emit())
 	AudioDirector.play_music("res://assets/music/theme_10.wav")
-	SaveService.save_slot(0, GameSession.serialize())
 
 
 func grid_to_screen(grid: Vector2i) -> Vector2:
@@ -1268,17 +1452,12 @@ func screen_to_grid(screen: Vector2) -> Vector2i:
 
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color("#050a10"))
-	draw_rect(world_view_rect, Color("#09131b"))
+	draw_texture_rect(_texture("res://assets/environments/ruins.png"), world_view_rect, false)
 	draw_rect(world_view_rect, Color("#42505a"), false, 1.0)
 	if level.is_empty():
 		return
-	var theme_index := depth % 12
-	var floor_palette := [
-		Color("#53614c"), Color("#554d45"), Color("#395c64"), Color("#60768a"),
-		Color("#405a40"), Color("#5a5346"), Color("#514b60"), Color("#42624e"),
-		Color("#704537"), Color("#4d506e"), Color("#4d6377"), Color("#493f58")
-	]
-	var floor_color: Color = floor_palette[theme_index]
+	var crossings := _texture("res://assets/tiles/crossings.png")
+	var current := int(Time.get_ticks_msec() / 350)
 	var renderables: Array[Dictionary] = []
 	for y in range(int(level.height)):
 		for x in range(int(level.width)):
@@ -1291,29 +1470,15 @@ func _draw() -> void:
 			var center := grid_to_screen(position)
 			if not world_view_rect.grow(180.0).has_point(center):
 				continue
-			var light := _tile_light(position)
-			var variation := 0.91 + float(posmod(x * 37 + y * 61 + int(level.seed), 13)) / 100.0
-			var color := floor_color * light * variation
-			var diamond := PackedVector2Array([
-				center + Vector2(0, -TILE_HEIGHT * 0.5) * camera_model.zoom, center + Vector2(TILE_WIDTH * 0.5, 0) * camera_model.zoom,
-				center + Vector2(0, TILE_HEIGHT * 0.5) * camera_model.zoom, center + Vector2(-TILE_WIDTH * 0.5, 0) * camera_model.zoom
-			])
 			if tile == "wall":
 				renderables.append({"kind": "wall", "position": position, "sort": _sort_key(position, 0)})
-			else:
-				if tile == "stairs": color = Color("#a78043") * light
-				elif tile == "water": color = Color("#2f6475") * light
-				elif tile == "ice": color = Color("#91bec7") * light
-				if floor_texture:
-					var tile_size := Vector2(TILE_WIDTH, TILE_HEIGHT) * camera_model.zoom
-					draw_texture_rect(floor_texture, Rect2(center - tile_size * 0.5, tile_size), false, Color(color.r, color.g, color.b, 1.0))
-				else:
-					draw_colored_polygon(diamond, color)
-				draw_polyline(diamond + PackedVector2Array([diamond[0]]), Color("#17242a") * light, maxf(1.0, camera_model.zoom))
-				if tile == "stairs":
-					_draw_stairs(center, light)
+				continue
+			_draw_ground(position, center, tile, crossings, current)
 			if position == hover_tile and visible_tiles.has(position):
-				draw_polyline(diamond + PackedVector2Array([diamond[0]]), Color("#f1d58e"), 2.5)
+				var dx := Vector2(TILE_WIDTH * 0.5, 0) * camera_model.zoom
+				var dy := Vector2(0, TILE_HEIGHT * 0.5) * camera_model.zoom
+				var outline := PackedVector2Array([center - dy, center + dx, center + dy, center - dx, center - dy])
+				draw_polyline(outline, Color("#f1d58e"), 2.5)
 	for object: Dictionary in level.objects:
 		if not visible_tiles.has(object.position) or bool(object.get("hidden", false)) or bool(object.get("taken", false)):
 			continue
@@ -1365,27 +1530,65 @@ func _tile_light(position: Vector2i) -> float:
 	return clampf(1.02 - distance * 0.045, 0.63, 1.0)
 
 
-func _draw_wall(position: Vector2i) -> void:
-	if wall_texture == null:
-		return
-	var foot := grid_to_screen(position)
-	var wall_size := Vector2(96, 96) * camera_model.zoom
+func _bridge_frame(position: Vector2i) -> int:
+	# Use the long axis of a span; for a single boardwalk, cross the channel.
+	var axis := 0
+	for direction: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+		var adjacent := position + direction
+		if GridPathfinder.is_walkable(level.tiles, adjacent):
+			var sign_x := 1 if direction.x != 0 else -1
+			match level.tiles[adjacent.y][adjacent.x]:
+				"bridge": axis += sign_x * 3
+				"water": axis -= sign_x
+	return 6 if axis >= 0 else 7
+
+
+func _draw_ground(position: Vector2i, center: Vector2, tile: String, crossings: Texture2D, current: int) -> void:
+	# Cosmetic variation is stable across saves and never consumes gameplay RNG.
+	var stamp := hash(Vector3i(position.x, position.y, int(level.seed)))
+	var sheet := crossings
+	var frame := 0
+	match tile:
+		"water": frame = posmod(stamp + current, 4)
+		"ice": frame = 4 + posmod(stamp, 2)
+		"bridge": frame = _bridge_frame(position)
+		"stairs": frame = 8
+		_:
+			sheet = floor_texture
+			frame = posmod(stamp, 4)
 	var light := _tile_light(position)
-	var alpha := 1.0
-	if position.distance_squared_to(player.position) <= 16 and position.x + position.y > player.position.x + player.position.y:
-		alpha = 0.30
-	draw_texture_rect(wall_texture, Rect2(foot - Vector2(48, 92) * camera_model.zoom, wall_size), false, Color(light, light, light, alpha))
+	var tile_size := Vector2(TILE_WIDTH, TILE_HEIGHT) * camera_model.zoom
+	var src := Rect2(frame * TILE_WIDTH, 0, TILE_WIDTH, TILE_HEIGHT)
+	draw_texture_rect_region(sheet, Rect2(center - tile_size * 0.5, tile_size), src, Color(light, light, light))
+	# A narrow contact shadow anchors the rear courses without darkening open floor.
+	var top := center - Vector2(0, tile_size.y * 0.5)
+	for direction: Vector2i in [Vector2i.LEFT, Vector2i.UP]:
+		if not GridPathfinder.is_walkable(level.tiles, position + direction):
+			var edge := center + Vector2(-0.5 if direction.x else 0.5, 0) * tile_size.x
+			var shade := PackedVector2Array([top, edge, edge.lerp(center, 0.22), top.lerp(center, 0.22)])
+			draw_colored_polygon(shade, Color(0.03, 0.04, 0.09, 0.32))
 
 
-func _draw_stairs(center: Vector2, light: float) -> void:
-	for step in range(5):
-		var offset := Vector2(0, float(step - 2) * 5.0) * camera_model.zoom
-		var half_width := (30.0 - absf(float(step - 2)) * 3.0) * camera_model.zoom
-		draw_line(center + offset - Vector2(half_width, 0), center + offset + Vector2(half_width, 0), Color("#d4b574") * light, maxf(1.0, camera_model.zoom * 2.0))
+func _draw_wall(position: Vector2i) -> void:
+	var stamp := hash(Vector3i(position.x, position.y, int(level.seed)))
+	var variant := maxi(0, posmod(stamp, 7) - 3)
+	# Cut away near-side courses where they would obscure a discovered corridor.
+	for direction: Vector2i in [Vector2i.LEFT, Vector2i.UP]:
+		var behind := position + direction
+		if discovered.has(behind) and GridPathfinder.is_walkable(level.tiles, behind):
+			variant = 4 + posmod(stamp, 2)
+			break
+	var foot := grid_to_screen(position)
+	var light := _tile_light(position)
+	var dest := Rect2(foot - Vector2(48, 112) * camera_model.zoom, Vector2(96, 136) * camera_model.zoom)
+	draw_texture_rect_region(wall_texture, dest, Rect2(variant * 96, 0, 96, 136), Color(light, light, light))
 
 
 func _draw_world_object(object: Dictionary) -> void:
 	var foot := grid_to_screen(object.position)
+	var opened := bool(object.get("opened", false))
+	if bool(object.get("disarmed", false)) or (object.type == "locked_door" and not bool(object.locked)):
+		return
 	if object.type == "key":
 		draw_circle(foot - Vector2(0, 20) * camera_model.zoom, 8.0 * camera_model.zoom, Color("#e8c66f"), false, maxf(2.0, camera_model.zoom * 3.0))
 		draw_line(foot + Vector2(5, -15) * camera_model.zoom, foot + Vector2(16, -4) * camera_model.zoom, Color("#e8c66f"), maxf(2.0, camera_model.zoom * 3.0))
@@ -1393,15 +1596,28 @@ func _draw_world_object(object: Dictionary) -> void:
 	var sprite_id := String(object.type)
 	if sprite_id in ["locked_door", "secret_door"]:
 		sprite_id = "door"
-	if sprite_id == "chest" and bool(object.get("opened", false)):
+	if opened and sprite_id in ["chest", "door"]:
 		return
 	var path := "res://assets/sprites/objects/%s.png" % sprite_id
 	if not ResourceLoader.exists(path):
 		return
 	var texture := _texture(path)
-	var frame := int(Time.get_ticks_msec() / 170) % 4 if sprite_id in ["trap", "fire", "portal", "magic"] else 0
+	var shrine := sprite_id in ["echo", "landmark"]
+	var animated := not opened and (shrine or sprite_id in ["trap", "fire", "portal", "magic"])
+	var frame := int(Time.get_ticks_msec() / 170) % 4 if animated else 0
+	var tint := Color.WHITE
+	if shrine and not opened:
+		var glow := Color("#58f1ff") if sprite_id == "echo" else Color("#ffb450")
+		var time := Time.get_ticks_msec() / 1000.0
+		_draw_flat_ellipse(foot, Vector2(34, 16) * camera_model.zoom, Color(glow, 0.14 + sin(3.0 * time) * 0.04))
+		for n in range(4):
+			var phase := fposmod(time * 0.55 + n * 0.25, 1.0)
+			var point := Vector2(18.0 * sin(time + n * 2.4), -26.0 - phase * 44.0)
+			draw_circle(foot + point * camera_model.zoom, 1.6 * camera_model.zoom, Color(glow, sin(PI * phase)))
+	elif shrine:
+		tint = Color(0.46, 0.50, 0.55, 0.84)
 	var object_size := Vector2(64, 80) * camera_model.zoom
-	draw_texture_rect_region(texture, Rect2(foot - Vector2(32, 68) * camera_model.zoom, object_size), Rect2(frame * 64, 0, 64, 80))
+	draw_texture_rect_region(texture, Rect2(foot - Vector2(32, 68) * camera_model.zoom, object_size), Rect2(frame * 64, 0, 64, 80), tint)
 
 
 func _draw_actor_sprite(foot: Vector2, path: String, animation_names: Array, animation: String, direction: String, alive: bool, is_player: bool) -> void:
@@ -1409,8 +1625,9 @@ func _draw_actor_sprite(foot: Vector2, path: String, animation_names: Array, ani
 		_draw_actor(foot, Color("#a7d5dc") if is_player else Color("#c8685c"), is_player, alive)
 		return
 	var texture := _texture(path)
-	var frame_width := 96
-	var frame_height := 128
+	# Source cells and pivot must match the generator, independent of display size.
+	var frame_width := 64
+	var frame_height := 80
 	var direction_count := maxi(1, texture.get_width() / (frame_width * 4))
 	var directions: Array = ["s", "sw", "w", "nw", "n", "ne", "e", "se"] if direction_count == 8 else ["s", "w", "n", "e"]
 	var resolved_direction := direction
@@ -1421,10 +1638,15 @@ func _draw_actor_sprite(foot: Vector2, path: String, animation_names: Array, ani
 	var frame_delay := 250 if animation == "idle" else 115
 	var frame := int(Time.get_ticks_msec() / frame_delay) % 4
 	var source := Rect2((direction_index * 4 + frame) * frame_width, animation_index * frame_height, frame_width, frame_height)
-	var destination_size := Vector2(frame_width, frame_height) * camera_model.zoom
-	draw_texture_rect_region(texture, Rect2(foot - Vector2(48, 112) * camera_model.zoom, destination_size), source)
-	if is_player:
-		draw_circle(foot - Vector2(0, 3) * camera_model.zoom, 18.0 * camera_model.zoom, Color(0.68, 0.92, 0.98, 0.16), false, maxf(1.0, 2.0 * camera_model.zoom))
+	var scale_factor := 1.5 * camera_model.zoom
+	var destination_size := Vector2(frame_width, frame_height) * scale_factor
+	var ring := Color("#83f7ff") if is_player else Color("#ff9679")
+	if animation_names == NPC_ANIMATIONS:
+		ring = Color("#ffd78a")
+	var contact := foot - Vector2(0, 3) * camera_model.zoom
+	_draw_flat_ellipse(contact, Vector2(25, 11) * camera_model.zoom, Color(ring, 0.85 if is_player else 0.55))
+	_draw_flat_ellipse(contact, Vector2(23, 9) * camera_model.zoom, Color(0.04, 0.08, 0.14, 0.82))
+	draw_texture_rect_region(texture, Rect2(foot - Vector2(32, 68) * scale_factor, destination_size), source)
 
 
 func _draw_developer_overlay(renderables: Array[Dictionary]) -> void:

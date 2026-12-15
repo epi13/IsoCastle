@@ -34,6 +34,7 @@ export_temp="$(mktemp -d /tmp/IsoCastle-web-export.XXXXXX)"
 archive_temp=""
 trap 'if [[ -d "$export_temp" ]]; then find "$export_temp" -depth -delete; fi; if [[ -n "$archive_temp" ]]; then rm -f "$archive_temp"; fi' EXIT
 "$godot_bin" --headless --path . --export-release Web "$export_temp/index.html"
+cp assets/ui/greywake.svg assets/ui/greywake_wordmark.svg "$export_temp/"
 find "$export_temp" -mindepth 1 -maxdepth 1 -exec mv -t "$web_dir" -- {} +
 ./tools/build/validate_web_export.sh
 
