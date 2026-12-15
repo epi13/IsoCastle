@@ -46,7 +46,9 @@ var camera_dragging := false
 var player_direction := "s"
 var player_animation := "idle"
 var player_animation_started := 0
-var last_visual_frame := -1
+var motion := SceneMotion.new()
+var environment := SceneAtmosphere.new()
+var _actor_pose: Dictionary = {}
 var top_bar: ColorRect
 var place_label: Label
 var side_panel: ColorRect
@@ -57,6 +59,7 @@ var quick_actions: HBoxContainer
 
 
 func _ready() -> void:
+	motion.configure(SettingsService.values)
 	set_process(true)
 	set_process_unhandled_input(true)
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -75,10 +78,8 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	var redraw := camera_model.update(delta)
-	var visual_frame := int(Time.get_ticks_msec() / 140)
-	if visual_frame != last_visual_frame:
-		last_visual_frame = visual_frame
+	var redraw := camera_model.update(1.0 if motion.reduced else delta)
+	if motion.advance(delta, float(SettingsService.get_value("animation_speed"))):
 		redraw = true
 	if player_animation != "idle" and Time.get_ticks_msec() - player_animation_started > 460:
 		player_animation = "idle"
@@ -89,7 +90,7 @@ func _process(delta: float) -> void:
 			effect_state.clear()
 			redraw = true
 		else:
-			effect_state.frame = mini(3, int(elapsed / 0.12))
+			effect_state.frame = 1 if motion.steady else mini(3, int(elapsed / 0.12))
 			redraw = true
 	if redraw:
 		queue_redraw()
@@ -1518,11 +1519,14 @@ func screen_to_grid(screen: Vector2) -> Vector2i:
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color("#050a10"))
 	draw_texture_rect(_texture("res://assets/environments/ruins.png"), world_view_rect, false)
-	draw_rect(world_view_rect, Color("#42505a"), false, 1.0)
 	if level.is_empty():
 		return
+	motion.set_level(level)
+	environment.prepare(level, motion)
+	environment.draw_horizon(self, camera_model)
+	draw_rect(world_view_rect, Color("#42505a"), false, 1.0)
 	var crossings := _texture("res://assets/tiles/crossings.png")
-	var current := int(Time.get_ticks_msec() / 350)
+	var current := int(motion.elapsed / 0.35)
 	var renderables: Array[Dictionary] = []
 	for y in range(int(level.height)):
 		for x in range(int(level.width)):
@@ -1558,8 +1562,11 @@ func _draw() -> void:
 	for visitor in landing_visitors:
 		if visitor.has("position") and visible_tiles.has(visitor.position):
 			renderables.append({"kind": "visitor", "value": visitor, "position": visitor.position, "sort": _sort_key(visitor.position, 1)})
+	motion.pose_actors(renderables, visible_tiles)
+	motion.draw_contacts(self, camera_model, visible_tiles)
 	renderables.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a.sort) < float(b.sort))
 	for renderable: Dictionary in renderables:
+		_actor_pose = renderable.get("pose", {})
 		match renderable.kind:
 			"wall":
 				_draw_wall(renderable.position)
@@ -1580,6 +1587,8 @@ func _draw() -> void:
 			"visitor":
 				var visitor: Dictionary = renderable.value
 				_draw_actor_sprite(grid_to_screen(visitor.position), visitor.definition.sprite, NPC_ANIMATIONS, "idle", visitor.direction, true, false)
+	_actor_pose = {}
+	environment.draw_air(self, camera_model)
 	if not effect_state.is_empty():
 		var effect_texture: Texture2D = effect_state.texture
 		var effect_center := grid_to_screen(effect_state.position) - Vector2(0, 42) * camera_model.zoom
@@ -1622,7 +1631,10 @@ func _draw_ground(position: Vector2i, center: Vector2, tile: String, crossings: 
 	match tile:
 		"water": frame = posmod(stamp + current, 4)
 		"ice": frame = 4 + posmod(stamp, 2)
-		"bridge": frame = _bridge_frame(position)
+		"bridge":
+			frame = _bridge_frame(position)
+			if visible_tiles.has(position):
+				center.y += motion.bridge_drop(position) * camera_model.zoom
 		"stairs": frame = 8
 		_:
 			sheet = floor_texture
@@ -1631,6 +1643,8 @@ func _draw_ground(position: Vector2i, center: Vector2, tile: String, crossings: 
 	var tile_size := Vector2(TILE_WIDTH, TILE_HEIGHT) * camera_model.zoom
 	var src := Rect2(frame * TILE_WIDTH, 0, TILE_WIDTH, TILE_HEIGHT)
 	draw_texture_rect_region(sheet, Rect2(center - tile_size * 0.5, tile_size), src, Color(light, light, light))
+	if visible_tiles.has(position):
+		environment.draw_ground(self, center, tile, stamp, camera_model.zoom)
 	# A narrow contact shadow anchors the rear courses without darkening open floor.
 	var top := center - Vector2(0, tile_size.y * 0.5)
 	for direction: Vector2i in [Vector2i.LEFT, Vector2i.UP]:
@@ -1653,6 +1667,8 @@ func _draw_wall(position: Vector2i) -> void:
 	var light := _tile_light(position)
 	var dest := Rect2(foot - Vector2(48, 112) * camera_model.zoom, Vector2(96, 136) * camera_model.zoom)
 	draw_texture_rect_region(wall_texture, dest, Rect2(variant * 96, 0, 96, 136), Color(light, light, light))
+	if visible_tiles.has(position):
+		environment.draw_wall(self, foot, variant, stamp, camera_model.zoom)
 
 
 func _draw_world_object(object: Dictionary) -> void:
@@ -1675,16 +1691,18 @@ func _draw_world_object(object: Dictionary) -> void:
 	var texture := _texture(path)
 	var shrine := sprite_id in ["echo", "landmark"]
 	var animated := not opened and (shrine or sprite_id in ["trap", "fire", "portal", "magic"])
-	var frame := int(Time.get_ticks_msec() / 170) % 4 if animated else 0
+	var frame := int(motion.elapsed / 0.17) % 4 if animated and not motion.steady else 0
 	var tint := Color.WHITE
 	if shrine and not opened:
 		var glow := Color("#58f1ff") if sprite_id == "echo" else Color("#ffb450")
-		var time := Time.get_ticks_msec() / 1000.0
-		_draw_flat_ellipse(foot, Vector2(34, 16) * camera_model.zoom, Color(glow, 0.14 + sin(3.0 * time) * 0.04))
-		for n in range(4):
+		var time := motion.elapsed
+		var strength := 0.36 if motion.steady else 0.36 + sin(3.0 * time) * 0.06
+		environment.halo(self, foot, Vector2(66, 33) * camera_model.zoom, Color(glow, strength))
+		environment.halo(self, foot - Vector2(0, 40) * camera_model.zoom, Vector2(42, 49) * camera_model.zoom, Color(glow, strength * 0.71))
+		for n in range(0 if motion.reduced else (1 if motion.sparse else 4)):
 			var phase := fposmod(time * 0.55 + n * 0.25, 1.0)
 			var point := Vector2(18.0 * sin(time + n * 2.4), -26.0 - phase * 44.0)
-			draw_circle(foot + point * camera_model.zoom, 1.6 * camera_model.zoom, Color(glow, sin(PI * phase)))
+			draw_circle(foot + point * camera_model.zoom, 1.6 * camera_model.zoom, Color(glow, 0.6 if motion.steady else sin(PI * phase)))
 	elif shrine:
 		tint = Color(0.46, 0.50, 0.55, 0.84)
 	var object_size := Vector2(64, 80) * camera_model.zoom
@@ -1692,6 +1710,10 @@ func _draw_world_object(object: Dictionary) -> void:
 
 
 func _draw_actor_sprite(foot: Vector2, path: String, animation_names: Array, animation: String, direction: String, alive: bool, is_player: bool) -> void:
+	foot += Vector2(_actor_pose.get("offset", Vector2.ZERO)) * camera_model.zoom
+	foot.y += motion.bridge_drop(screen_to_grid(foot)) * camera_model.zoom
+	if animation in ["walk", "move"] and _actor_pose.is_empty():
+		animation = "idle"
 	if not alive or path.is_empty() or not ResourceLoader.exists(path):
 		_draw_actor(foot, Color("#a7d5dc") if is_player else Color("#c8685c"), is_player, alive)
 		return
@@ -1706,8 +1728,11 @@ func _draw_actor_sprite(foot: Vector2, path: String, animation_names: Array, ani
 		resolved_direction = {"sw": "s", "se": "s", "nw": "n", "ne": "n"}.get(direction, direction)
 	var direction_index := maxi(0, directions.find(resolved_direction))
 	var animation_index := maxi(0, animation_names.find(animation))
-	var frame_delay := 250 if animation == "idle" else 115
-	var frame := int(Time.get_ticks_msec() / frame_delay) % 4
+	var frame_delay := 0.25 if animation == "idle" else 0.115
+	var phase := posmod(hash(path), 4) if animation == "idle" else 0
+	var frame := (int(motion.elapsed / frame_delay) + phase) % 4
+	if not _actor_pose.is_empty():
+		frame = _actor_pose.frame
 	var source := Rect2((direction_index * 4 + frame) * frame_width, animation_index * frame_height, frame_width, frame_height)
 	var scale_factor := 1.5 * camera_model.zoom
 	var destination_size := Vector2(frame_width, frame_height) * scale_factor
@@ -1715,8 +1740,10 @@ func _draw_actor_sprite(foot: Vector2, path: String, animation_names: Array, ani
 	if animation_names == NPC_ANIMATIONS:
 		ring = Color("#ffd78a")
 	var contact := foot - Vector2(0, 3) * camera_model.zoom
+	environment.halo(self, contact, Vector2(35, 15) * camera_model.zoom, Color("#050911", 0.76))
 	_draw_flat_ellipse(contact, Vector2(25, 11) * camera_model.zoom, Color(ring, 0.85 if is_player else 0.55))
 	_draw_flat_ellipse(contact, Vector2(23, 9) * camera_model.zoom, Color(0.04, 0.08, 0.14, 0.82))
+	foot.y -= float(_actor_pose.get("lift", 0.0)) * camera_model.zoom
 	draw_texture_rect_region(texture, Rect2(foot - Vector2(32, 68) * scale_factor, destination_size), source)
 
 

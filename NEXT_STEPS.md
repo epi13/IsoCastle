@@ -16,3 +16,5 @@ Exact resume command:
     gh run list --repo epi13/IsoCastle --workflow ci.yml --limit 5
 
 Inspect the Web artifact and production smoke results before changing the release status.
+
+For future performance passes, compare the weather layers and plank, water and ice contacts at both camera zoom limits on low-power hardware. Check Settings → Reduced motion and Reduced flashing separately; neither should alter turns or checkpoints.

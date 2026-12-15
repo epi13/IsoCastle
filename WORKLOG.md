@@ -1,5 +1,10 @@
 # Worklog
 
+## 2026-12-15 · Weather, horizons and grounded movement
+
+- Added runtime scene drawing and projected foot trajectories without modifying turn decisions or save data. `./tools/build/export_web.sh` ran the isolated unit, smoke, campaign and Web export checks. An early local editor invocation warned about ObjectDB snapshots when temporary XDG paths contained `..`; normalized absolute temporary paths produced a clean rerun.
+- `npm run test:web:firefox` exercised the Pages-style Web entry point, inventory, saves and landing interaction. Separate fresh Firefox profiles compared the same idle-world crop with and without Settings → Reduced motion. Frame hashes changed only for the normal profile, and four movement inputs consumed exactly four turns in both.
+
 ## 2026-12-15 · The faces of Greywake
 
 - Replaced the named NPC recolors with 26 original character designs. Clothing, scale, headwear and tools identify characters both on the floor and in conversation.

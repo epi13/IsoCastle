@@ -10,6 +10,7 @@ func _initialize() -> void:
 	print("IsoCastle headless unit tests")
 	_test_catalogs()
 	_test_projection()
+	_test_scene_motion()
 	_test_pathfinding_and_generation()
 	_test_chapter_routes()
 	_test_combat_and_statuses()
@@ -82,6 +83,68 @@ func _test_projection() -> void:
 	expect(is_equal_approx(camera.zoom, IsometricCamera.MAX_ZOOM), "World zoom clamps to its readable maximum")
 	camera.set_zoom(0.01)
 	expect(is_equal_approx(camera.zoom, IsometricCamera.MIN_ZOOM), "World zoom clamps to its tactical minimum")
+
+
+func _test_scene_motion() -> void:
+	var start := Vector2i.ZERO
+	var goal := Vector2i.RIGHT
+	var visible := {start: true, goal: true}
+	var motion := SceneMotion.new()
+	var floor_data := {"seed": 123, "tiles": [["floor", "bridge"]]}
+	var untouched := floor_data.duplicate(true)
+	motion.set_level(floor_data)
+	motion.pose_actors([{"kind": "player", "position": start, "sort": 0.0}], visible)
+	var step := {"kind": "player", "position": goal, "sort": 1000.0}
+	motion.pose_actors([step], visible)
+	expect(step.pose.offset == -IsometricCamera.project_grid(goal), "A step begins at the former contact point")
+	motion.advance(0.08, 1.0)
+	step = {"kind": "player", "position": goal, "sort": 1000.0}
+	motion.pose_actors([step], visible)
+	expect(step.pose.offset.is_equal_approx(Vector2(-24,-12)) and step.pose.lift > 0, "Eased footfall is centered half-way through a stride")
+	motion.advance(0.08, 1.0)
+	step = {"kind": "player", "position": goal, "sort": 1000.0}
+	motion.pose_actors([step], visible)
+	expect(step.pose.offset == Vector2.ZERO and motion.contacts.size() == 1, "Exactly one bridge contact at touchdown")
+	motion.advance(0.04, 1.0)
+	expect(motion.bridge_drop(goal) > 0 and motion.bridge_drop(start) == 0, "A weighted plank yields locally")
+	motion.advance(0.13, 1.0)
+	expect(motion.bridge_drop(goal) < 0, "A bridge springs back before settling")
+	motion.advance(1.0, 1.0)
+	expect(motion.contacts.is_empty() and motion.bridge_drop(goal) == 0, "Spent contacts are discarded")
+	expect(floor_data == untouched, "Physical presentation never mutates the map")
+	var drops := SceneMotion.droplet(Vector2.ZERO, Vector2(20,-30), 120, 0.25)
+	expect(drops.x > 0 and drops.y < 0, "Splash travels upward and outward at launch")
+	expect(SceneMotion.droplet(Vector2.ZERO, Vector2(20,-30), 120, 0.50).y == 0, "Gravity returns droplets to the surface")
+	motion.set_level(floor_data.duplicate(true))
+	var ghost := {"kind": "player", "position": start, "sort": 0.0}
+	motion.pose_actors([ghost], visible)
+	expect(not ghost.has("pose"), "Reloading the same seed does not tween from stale state")
+	motion.pose_actors([], {})
+	var revealed := {"kind": "player", "position": goal, "sort": 1000.0}
+	motion.pose_actors([revealed], visible)
+	expect(not revealed.has("pose"), "An actor emerging from fog cannot disclose a previous tile")
+	motion.configure({"reduced_motion": true})
+	expect(not motion.advance(0.37, 1.0) and motion.elapsed == 0.0 and motion.steady, "Reduced motion freezes visual time and flicker")
+	motion.pose_actors([ghost], visible)
+	expect(not ghost.has("pose") and motion.contacts.is_empty(), "Reduced motion never schedules a transition")
+	motion.configure({"reduced_flashing": true})
+	expect(motion.advance(0.14, 0.5) and is_equal_approx(motion.elapsed, 0.07) and motion.steady, "Reduced flashing preserves scaled movement")
+	for theme: Dictionary in root.get_node("ContentDB").all("themes"):
+		expect(SceneAtmosphere.CLIMATES.has(theme.id), "Chapter atmosphere mapped: %s" % theme.id)
+	for town: String in ["greywake", "highwater", "crownkeep"]:
+		expect(SceneAtmosphere.CLIMATES.has(town) and SceneAtmosphere.SKY.has(town), "Settlement horizon mapped: %s" % town)
+	motion.set_level({"settlement": "greywake", "tiles": [["floor", "floor"]]})
+	var resident := {"definition_id": "npc_edda_varn"}
+	motion.pose_actors([{"kind": "player", "position": start},
+		{"kind": "resident", "position": goal, "value": resident}], visible)
+	var crossing: Array[Dictionary] = [{"kind": "player", "position": goal, "sort": 1000.0},
+		{"kind": "resident", "position": start, "value": resident, "sort": 0.0}]
+	motion.pose_actors(crossing.duplicate(true), visible)
+	motion.advance(0.08, 1.0)
+	motion.pose_actors(crossing, visible)
+	var a: Vector2 = IsometricCamera.project_grid(goal) + crossing[0].pose.offset
+	var b: Vector2 = IsometricCamera.project_grid(start) + crossing[1].pose.offset
+	expect(a.distance_to(b) >= 40.0, "A resident and player arc around each other when swapping places")
 
 
 func _test_pathfinding_and_generation() -> void:
