@@ -1,6 +1,38 @@
 extends Node
 
 var snapshot: Dictionary = {"screen": "boot", "ready": false}
+var _storage_revision := 0
+
+# Godot 4.7 Web IDBFS ignores a sync request if another one is running.
+# Queue the newest revision behind the engine's own asynchronous flush.
+# Keep the documented forced-sync fallback for other export templates.
+const QUEUE_SAVE_FLUSH := """
+((revision) => {
+	if (typeof GodotFS === "undefined" || typeof GodotFS.sync !== "function") return false;
+	const queue = window.IsoCastleStorageQueue ??= { pending: 0, running: false };
+	queue.pending = revision;
+	if (queue.running) return true;
+	queue.running = true;
+	(async () => {
+		let completed = 0;
+		while (completed < queue.pending) {
+			const start = Date.now();
+			while (GodotFS._syncing) {
+				if (Date.now() - start > 12000) throw new Error("Timed out waiting to flush browser storage.");
+				await new Promise(resolve => setTimeout(resolve, 40));
+			}
+			const batch = queue.pending;
+			const error = await GodotFS.sync();
+			if (error) throw error;
+			completed = batch;
+			window.IsoCastleTest.storage_committed = completed;
+		}
+	})().catch(error => {
+		window.IsoCastleTest.storage_flush_error = String(error);
+	}).finally(() => { queue.running = false; });
+	return true;
+})(%s)
+"""
 
 
 func _ready() -> void:
@@ -30,6 +62,20 @@ func set_value(key: String, value: Variant) -> void:
 	snapshot[key] = value
 	if OS.has_feature("web"):
 		JavaScriptBridge.eval("window.IsoCastleTest[%s] = %s;" % [JSON.stringify(key), JSON.stringify(value)])
+
+
+func request_storage_flush() -> void:
+	if not OS.has_feature("web"):
+		return
+	var persistent := OS.is_userfs_persistent()
+	set_value("storage_persistent", persistent)
+	if not persistent:
+		return
+	_storage_revision += 1
+	set_value("storage_requested", _storage_revision)
+	var queued: Variant = JavaScriptBridge.eval(QUEUE_SAVE_FLUSH % _storage_revision)
+	if queued != true:
+		JavaScriptBridge.force_fs_sync()
 
 
 func publish_inventory(inventory: Array, equipment: Dictionary) -> void:

@@ -90,8 +90,9 @@ func save_settings(path: String = SETTINGS_PATH) -> Error:
 	if error == OK and OS.has_feature("web"):
 		var bridge := get_node_or_null("/root/WebBridge")
 		if bridge != null:
-			bridge.set_value("storage_persistent", OS.is_userfs_persistent())
-		JavaScriptBridge.force_fs_sync()
+			bridge.request_storage_flush()
+		else:
+			JavaScriptBridge.force_fs_sync()
 	if is_inside_tree():
 		var bridge := get_node_or_null("/root/WebBridge")
 		if bridge != null:
