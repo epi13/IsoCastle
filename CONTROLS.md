@@ -17,6 +17,10 @@
 
 The HUD and relevant help panels show current bindings rather than assuming these defaults.
 
+In town, **F** speaks to a nearby resident or uses the gate you are standing on. The HUD shows the next part of the route; **M** shows the whole town chart. Town residents may change places as you take turns.
+
+**Reduced motion** in Settings & Accessibility turns off the new ambient motion and step interpolation. Movement and the turn rules work the same way. **Reduced flashing** steadies lighting, and **Reduced particles** lowers the amount of scene effects.
+
 ## Inventory drag-and-drop
 
 Open inventory and drag a carried stack to another carried slot to reorder, swap, or merge compatible variants. Drag equipment to its compatible named slot, or drag equipped items back into an available inventory slot. Invalid destinations tint red and preserve the original state; valid destinations tint green. Releasing elsewhere cancels without mutation. The drag ghost shows the exact item and quantity.
