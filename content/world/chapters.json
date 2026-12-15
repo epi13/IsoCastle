@@ -1,0 +1,413 @@
+[
+  {
+    "id": "theme_mosswake_barrows",
+    "encounters": ["enemy_mire_wolf", "enemy_bog_skulker", "enemy_iron_beetle", "enemy_tallow_wight"],
+    "quest": "quest_homecoming_in_iron",
+    "witness": "npc_kerrit_bale",
+    "opening": "“Edda sent me down with your supper. I ate it. You were a long time coming.” Kerrit wipes peat off a brass instrument. “Found this under your aunt’s bench. It points clean through the floor.”",
+    "question": "What did Maelin leave under the bench?",
+    "answer": "“A parcel of iron nails. Three addresses on the paper and barely enough nails for one door. That blue light is how she left instructions. Step close, then touch it. I’ll mark the stair on your chart.”",
+    "echo": "Three addresses",
+    "dilemma": "In the blue glass, your aunt hammers an iron nail into a window frame. The ringing stops. A second window starts to shake. Her thumb moves across three names on the parcel. “You know them better than I do now.”",
+    "choices": [
+      {
+        "id": "inn",
+        "faction": "greywake",
+        "label": "Send the nails to Edda’s inn.",
+        "result": "Tovi heads uphill with the parcel under her coat. Edda has twelve beds and, tonight, thirty guests.",
+        "carry": "A chalk note from Edda: “All thirty slept. Nobody heard a note.”",
+        "epilogue": "The inn becomes a refuge. Nail heads shine in every lintel."
+      },
+      {
+        "id": "weir",
+        "faction": "marsh_keepers",
+        "label": "Shore up the marsh keepers’ weir.",
+        "result": "The reed gate goes still. For the first time since supper the tide turns in the right direction.",
+        "carry": "An otter with a crooked ear brings a reed tally from Orra: no flooded homes.",
+        "epilogue": "Orra lays a boardwalk where the weir held. The marsh children walk home dry."
+      },
+      {
+        "id": "cage",
+        "faction": "quiet_ledger",
+        "label": "Brace the lift in the miners’ ledger.",
+        "result": "The cage quits singing against its rails. Someone below gives three hard tugs on the bell rope.",
+        "carry": "A whole shift of miners has signed a receipt with blackened thumbs.",
+        "epilogue": "The miners keep the lift open between the town and the vaults."
+      }
+    ],
+    "landmark": "The kitchen midden",
+    "notes": [
+      "An old spoon has worn a groove in the rim of a clay pot. You used to sit here while Maelin made soup on the little forge.",
+      "Among the oyster shells is a failed compass needle, stamped with the year you left. Maelin made a hundred more."
+    ],
+    "side": "quest_warding_iron"
+  },
+  {
+    "id": "theme_sundered_delvings",
+    "encounters": ["enemy_iron_beetle", "enemy_rubble_goat", "enemy_ledger_automaton", "enemy_tallow_wight"],
+    "quest": "quest_the_northless_compass",
+    "witness": "npc_pell_under",
+    "opening": "“I sent six folk down this shaft. Seven came up. Seventh could whistle my wife’s tune. I haven’t heard it since the funeral.” Pell folds his coat over the empty stool beside him.",
+    "question": "Where did the seventh miner go?",
+    "answer": "“Orrenfast. Follow the flooded gallery. Your aunt went after her, with my good coat and a pot of glue.”",
+    "echo": "The seventh pay chit",
+    "dilemma": "The pay wheel clicks seven times. A voice in the brass asks to be paid for a day spent remembering sunlight. There is nowhere for a seventh name.",
+    "choices": [
+      {
+        "id": "extra_shift",
+        "faction": "greywake",
+        "label": "Give the seventh miner a seat at supper.",
+        "result": "Pell tears a corner off his bread, hesitates, and cuts two equal halves.",
+        "carry": "From the monastery kitchen comes the tune Pell tried to whistle."
+      },
+      {
+        "id": "extra_name",
+        "faction": "quiet_ledger",
+        "label": "Cut a seventh notch in the wheel.",
+        "result": "The brass takes the file like warm wax. In the new slot the voice scratches a name: Ash.",
+        "carry": "The slate at the ferry lists a new passenger, one Ash, paid in full."
+      }
+    ],
+    "landmark": "The crooked gauge",
+    "notes": [
+      "Each miner left a thumbprint in the putty around the dial. One print points the wrong way, as if pressed from inside.",
+      "The day book lists a dozen bent drill bits and a growing charge for candles. Someone keeps working after the shift bell."
+    ]
+  },
+  {
+    "id": "theme_drowned_footings",
+    "encounters": ["enemy_drowned_novice", "enemy_salt_skeleton", "enemy_bell_leech", "enemy_rain_hag"],
+    "quest": "quest_orrenfast_below",
+    "witness": "npc_sister_calve",
+    "opening": "“Mind the blue line on the wall. The last flood reached my chin, and I was standing on the altar.” Sister Calve hands you an oar. A bell rings underwater.",
+    "question": "Who is ringing it?",
+    "answer": "“The guests. When a mourner came to Orrenfast we wrote down one thing they never wished to forget. Then the Quiet Ledger changed the question.”",
+    "echo": "The guest boat",
+    "dilemma": "An oar strokes the water without a hand to guide it. On the far bank the living wait, shoulder to shoulder. Under the boat, small lights press against the planks. They too want passage.",
+    "choices": [
+      {
+        "id": "ferry",
+        "faction": "greywake",
+        "label": "Ferry the living across first.",
+        "result": "Calve stretches a rope between the banks. The last refugee keeps hold of it until everyone is clear.",
+        "carry": "A little procession has left damp footprints across the frost."
+      },
+      {
+        "id": "raft",
+        "faction": "marsh_keepers",
+        "label": "Make a second boat from the reed doors.",
+        "result": "The doors float. Each light settles into a different knot in the reeds, and the two boats cross together.",
+        "carry": "Reeds sprout from the ice here. A faint light moves in each hollow stem."
+      }
+    ],
+    "landmark": "The high-water book",
+    "notes": [
+      "The word “guest” is written in seventeen hands. Below the tide mark, the ink blooms into tiny shoals of fish.",
+      "The last entry is a boot size. The sisters kept the shoes, dry and warm, in case anyone came back."
+    ],
+    "side": "quest_a_boat_for_no_water"
+  },
+  {
+    "id": "theme_lorn_ice_vaults",
+    "encounters": ["enemy_rime_crow", "enemy_frostbound_miner", "enemy_gale_archer", "enemy_wind_revenant"],
+    "quest": "quest_names_in_the_ledger",
+    "witness": "npc_senn_marr",
+    "opening": "“Stand still a moment.” Senn knocks a flake of snow out of the air with his pencil. It breaks like a teacup. “The Bell is keeping things still so that no one will lose them.”",
+    "question": "What did the Ledger ask the Bell to keep?",
+    "answer": "“At first, an hour of grief. Then all of it. Someone signed for the whole town. I have the signature. It’s mine, and the ink is eighty years older than I am.”",
+    "echo": "The signature",
+    "dilemma": "Under frost lies a page of names in the handwriting of people not yet born. A little warmth from your hand frees one corner. Senn asks if you could save a line for his daughter.",
+    "choices": [
+      {
+        "id": "erase",
+        "faction": "marsh_keepers",
+        "label": "Thaw the page and wash the signatures away.",
+        "result": "The names run together. A snowflake lands on your sleeve and melts.",
+        "carry": "A trickle of meltwater has worked its way under the roots."
+      },
+      {
+        "id": "witness",
+        "faction": "quiet_ledger",
+        "label": "Keep the page as evidence.",
+        "result": "Senn sews the page into his coat. Below his daughter’s name he writes one word: “Asked?”",
+        "carry": "A root has pried open Senn’s notebook. Somebody has underlined his question."
+      }
+    ],
+    "landmark": "An hour in a mitten",
+    "notes": [
+      "Two mittens hang from a line. Snow is falling inside one of them. The other contains a warm brass key with no teeth.",
+      "A child traced a circle on the frozen window. Through the clear spot you can see the kitchen at Greywake, supper still steaming."
+    ]
+  },
+  {
+    "id": "theme_root_caught_cloister",
+    "encounters": ["enemy_root_hound", "enemy_marsh_hexer", "enemy_cairn_walker", "enemy_peat_lurker"],
+    "quest": "quest_three_tuning_names",
+    "witness": "npc_orra_pike",
+    "opening": "“Put an ear to this root.” A pulse runs under the bark. Orra taps twice. It answers twice, then once more. “Your aunt taught it a word. We need three.”",
+    "question": "What is the first word?",
+    "answer": "“Mine. It’s the first thing the Bell asks a memory. Listen to how she says it.”",
+    "echo": "The first tuning name",
+    "dilemma": "Your hand goes numb. You remember falling from a skiff as a child, but you are looking down into the water at your own face. These are Maelin’s eyes. The root whispers, “Mine?”",
+    "choices": [
+      {
+        "id": "release",
+        "faction": "marsh_keepers",
+        "label": "Let Maelin keep this memory.",
+        "result": "The river slips away. You keep the part you remember: her boots filling with water as she jumped in.",
+        "carry": "Someone has left a pair of heavy, dripping boots by the bench."
+      },
+      {
+        "id": "pair",
+        "faction": "greywake",
+        "label": "Offer your half of the story.",
+        "result": "Two pulses go down the root. You feel her hand close on yours from both sides.",
+        "carry": "Twice, very faintly, someone knocks from inside the workbench."
+      }
+    ],
+    "landmark": "The gardener’s court",
+    "notes": [
+      "No two roots touch the same gravestone. Someone has tied bits of sailcloth around the saplings to teach them where to grow.",
+      "A graft in the northern wall carries leaves from a tree you used to climb. You find your own initials in the bark."
+    ]
+  },
+  {
+    "id": "theme_quiet_workshops",
+    "encounters": ["enemy_ledger_automaton", "enemy_echo_knight", "enemy_lantern_thief", "enemy_glass_adder"],
+    "quest": "quest_three_tuning_names",
+    "witness": "npc_ada_clasp",
+    "opening": "“Hold this, please.” Ada gives you a brass lock. A thin voice from the keyhole says, “Yours.” Ada nods. “Second tuning name. Splendid. Now we need to get it out.”",
+    "question": "What is on the other side?",
+    "answer": "“Yesterday. A roomful of them. Maelin went in through that door and I can hear her coughing up the same mouthful of river water every morning.”",
+    "echo": "The second tuning name",
+    "dilemma": "The lock has no door. Two fine chains run from its workings to a bowl of small blue stones and a bucket of discarded keys. The voice says, “Yours,” a little more firmly.",
+    "choices": [
+      {
+        "id": "unlock",
+        "faction": "quiet_ledger",
+        "label": "Find the matching key.",
+        "result": "A plain iron key fits. A brass label falls into your hand: M. VEY, ON LOAN.",
+        "carry": "You hear the jangle of the little iron key on Maelin’s wrist."
+      },
+      {
+        "id": "hinge",
+        "faction": "greywake",
+        "label": "Unpin the hinge and take the whole lock.",
+        "result": "Ada slips the lock into your pocket. It beats steadily against your chest.",
+        "carry": "The lock in your pocket beats faster when Maelin looks at you."
+      }
+    ],
+    "landmark": "The apprentices’ bench",
+    "notes": [
+      "A drawer is full of wooden keys, each cut for a different child’s hand. Yours is here, complete with teeth marks.",
+      "The first hundred locks were made to open from the inside. On the hundred and first someone moved the catch."
+    ],
+    "side": "quest_lock_without_a_door"
+  },
+  {
+    "id": "theme_halls_of_lent_voices",
+    "encounters": ["enemy_choir_shade", "enemy_echo_knight", "enemy_rope_ghost", "enemy_memory_moth"],
+    "quest": "quest_winter_owes_a_debt",
+    "witness": "npc_maelin_vey",
+    "opening": "Maelin is sitting on the floor, mending a sock. Her shadow has six hands. “I stopped the Bell in the middle of a breath. I thought I’d have time to write.” She reaches for you with the wrong hand.",
+    "question": "What is the last tuning name?",
+    "answer": "“Enough.” The hands go still. “It tells the Bell when to let go. I got two words in before it borrowed my mouth. Little Ash has been speaking for me.”",
+    "echo": "The third tuning name",
+    "dilemma": "The glass fills with Greywake’s supper table. Maelin reaches for a cup. As her fingers touch the handle, the picture begins again. Above the cup, a hairline crack spells ENOUGH.",
+    "choices": [
+      {
+        "id": "stop",
+        "faction": "marsh_keepers",
+        "label": "Say “Enough” and let the cup fall.",
+        "result": "It breaks. Maelin rubs her wrist. For the first time in eleven years she can feel the cold.",
+        "carry": "Ash is trying to make a little mosaic out of the broken cup.",
+        "epilogue": "Maelin buys six mismatched cups and breaks one every spring."
+      },
+      {
+        "id": "keep",
+        "faction": "quiet_ledger",
+        "label": "Catch the cup and write down the moment.",
+        "result": "Maelin gets to finish her tea. She leaves one handprint in the margin of your journal.",
+        "carry": "Ash traces a small hand inside Maelin’s print in your book.",
+        "epilogue": "Maelin takes up printing. The first book she binds is yours."
+      }
+    ],
+    "landmark": "The last unsent letter",
+    "notes": [
+      "“I told you to go because I was afraid you’d stay. That made sense to me at the time.” There are eleven different dates on the envelope.",
+      "“You must have grown. Is the coat long enough? Ignore this if you are thirty.” A spare cuff is sewn into the flap."
+    ],
+    "side": "quest_letters_never_sent"
+  },
+  {
+    "id": "theme_bluecap_hollows",
+    "encounters": ["enemy_bluecap_bearer", "enemy_spore_shepherd", "enemy_mold_giant", "enemy_root_widow"],
+    "quest": "quest_a_voice_called_ash",
+    "witness": "npc_little_ash",
+    "opening": "“I borrowed her voice to ask for my own.” Little Ash holds two blue caps up like ears. “When you laugh the whole cavern goes warm. Do I do that too?”",
+    "question": "What would you do with a body?",
+    "answer": "“First I’d sit on something cold. Then I’d get up when I wanted to.”",
+    "echo": "A body for Ash",
+    "dilemma": "Ash has made two shapes: a reed doll with a whistling mouth and a little brass bird with a crooked wing. Both are waiting. Ash asks you to make one safe to inhabit.",
+    "choices": [
+      {
+        "id": "reed",
+        "faction": "marsh_keepers",
+        "label": "Bind the reed doll with living roots.",
+        "result": "Its tiny feet land on the stone. “That,” says Ash, getting up at once, “was extremely cold.”",
+        "carry": "Ash stamps a trail of wet green footprints across the ash.",
+        "epilogue": "Ash learns to grow a little taller each summer."
+      },
+      {
+        "id": "bird",
+        "faction": "quiet_ledger",
+        "label": "Balance the brass bird’s wings.",
+        "result": "The bird makes a rude noise and flutters up to your shoulder. “A very good noise,” says Ash.",
+        "carry": "Ash perches on the rope and whistles the first bar of Pell’s tune.",
+        "epilogue": "Ash builds a nest in the sign above the inn and charges rent to sparrows."
+      }
+    ],
+    "landmark": "The spore library",
+    "notes": [
+      "Each shelf grows its own index in dots of blue. Under “weather” someone has filed a single dried sock.",
+      "A gust of warm air lifts a cloud of spores. For a moment they form the face of a woman you have never seen."
+    ],
+    "side": "quest_the_free_choir"
+  },
+  {
+    "id": "theme_ember_underdeep",
+    "encounters": ["enemy_ember_newt", "enemy_cinder_boar", "enemy_ash_pilgrim", "enemy_lava_husk"],
+    "quest": "quest_counterweight_road",
+    "witness": "npc_siva_rime",
+    "opening": "“I said we’d reach the Crown by noon.” Siva jerks her thumb toward a rope taut over a red chasm. “The front half of my party may yet do it.”",
+    "question": "Is the counterweight above us?",
+    "answer": "“Look at the sparks. The weight is pulling them uphill. Your aunt meant to send the Bell’s answer back down the same line.”",
+    "echo": "The frayed line",
+    "dilemma": "Three quick pulls. Across the gap you can just see a boot. The rescue rope is an arm’s length too short. Siva is unbuckling her pack.",
+    "choices": [
+      {
+        "id": "pack",
+        "faction": "greywake",
+        "label": "Tie your belts together and haul.",
+        "result": "Six hands heave in time. A miner rolls onto the stone, furious to have lost one boot.",
+        "carry": "A miner with one boot has chalked a route across the brass floor."
+      },
+      {
+        "id": "weight",
+        "faction": "quiet_ledger",
+        "label": "Hook the line to the rising counterweight.",
+        "result": "The line lifts the whole party as gently as a ferry. Siva swears never to make another promise about noon.",
+        "carry": "A little soot mark on the wheel shows how far the rescue party rose."
+      }
+    ],
+    "landmark": "The cooling room",
+    "notes": [
+      "There are a dozen boot-shaped hollows in the sand. The foundry cast iron soles for the long walk across the furnace.",
+      "A brass whistle on the wall sounds whenever somebody in Greywake shuts a stove door."
+    ],
+    "side": "quest_the_rival_s_rope"
+  },
+  {
+    "id": "theme_star_wheel_rooms",
+    "encounters": ["enemy_orrery_eye", "enemy_fate_vulture", "enemy_glass_adder", "enemy_quiet_surgeon"],
+    "quest": "quest_counterweight_road",
+    "witness": "npc_nim_aster",
+    "opening": "“You’re late.” Nim turns a wheel. The stars run backward. “There. Now I’m early.” She steps aside to show you a small dark spot in the middle of the sky.",
+    "question": "What belongs in that dark place?",
+    "answer": "“The light in Maelin’s kitchen. The Bell uses it as a fixed point. You’ll need a different one if you mean to bring her home.”",
+    "echo": "The borrowed star",
+    "dilemma": "The dark spot is the right size for a candle. A brass dial offers two settings. One follows the tide; the other follows a window that has never gone dark.",
+    "choices": [
+      {
+        "id": "tide",
+        "faction": "marsh_keepers",
+        "label": "Set the wheel by the tide.",
+        "result": "The sky slips sideways. You smell salt and the sharp green tang of torn seaweed.",
+        "carry": "A spray of seawater falls over the parapet, a mile above the shore."
+      },
+      {
+        "id": "lantern",
+        "faction": "greywake",
+        "label": "Anchor the sky to Edda’s lamp.",
+        "result": "The inn window catches. Every star in the wheel leans toward Greywake.",
+        "carry": "Cera has tied a scrap of lantern wick around her wrist."
+      }
+    ],
+    "landmark": "The southern dial",
+    "notes": [
+      "The last observer logged thirty nights of rain and one night of soup. You can still smell the onion on the page.",
+      "The names on the rim belong to boats. Each star went into the sky on the night its boat failed to return."
+    ],
+    "side": "quest_lanterns_for_the_lost"
+  },
+  {
+    "id": "theme_wind_carved_crown",
+    "encounters": ["enemy_crown_sentinel", "enemy_wind_revenant", "enemy_sky_maw", "enemy_thunder_warden"],
+    "quest": "quest_the_bell_s_intention",
+    "witness": "npc_cera_wind",
+    "opening": "“Last time I stood here they took my name away.” Cera blows into the empty socket of a trumpet. The wind says it back. “Not a very thorough job.”",
+    "question": "Why did they send you away?",
+    "answer": "“A memory asked to leave. I opened the door. The Tallyman said that meant losing count. He has been counting ever since.”",
+    "echo": "The roll of exiles",
+    "dilemma": "The roll is a long strip of tin. Every name has been struck through with a nail. Cera offers you the point of it. “We could put them back. Or we could take the list away.”",
+    "choices": [
+      {
+        "id": "restore",
+        "faction": "greywake",
+        "label": "Read the names over the wall.",
+        "result": "The wind takes each one down to the harbor. On the last name Cera starts singing.",
+        "carry": "A faint chorus reaches the counting house from the harbor.",
+        "epilogue": "Cera returns to the Crown once a year to sing the roll."
+      },
+      {
+        "id": "streamers",
+        "faction": "marsh_keepers",
+        "label": "Cut the roll into weather vanes.",
+        "result": "A hundred silver ribbons break free. Cera ties the last one to the sleeve of your coat.",
+        "carry": "A silver ribbon winds around the Tallyman’s counting finger.",
+        "epilogue": "Every roof on the waterfront carries a silver vane made by Cera."
+      }
+    ],
+    "landmark": "The exile’s bunk",
+    "notes": [
+      "The wind has polished the headboard to a mirror. You can still see where somebody marked a growing child’s height.",
+      "On the sill is a little pile of pebbles. Every one of them came from the beach below Cera’s childhood home."
+    ],
+    "side": "quest_crown_exile"
+  },
+  {
+    "id": "theme_the_unhoused_choir",
+    "encounters": ["enemy_grief_double", "enemy_unhoused_voice", "enemy_tuning_beast", "enemy_hall_singer"],
+    "quest": "quest_answer_the_bell",
+    "witness": "npc_the_tallyman",
+    "opening": "“One entry is missing.” The Tallyman opens his ledger. The final page is a drawing of a kitchen. A hand reaches out of it to offer you a cup. “I have no column for the person I was before this work.”",
+    "question": "What do you remember?",
+    "answer": "“I remember it was my turn to wash up. For eleven years I have had my hands in the water, waiting to finish.” He looks toward the stair. “The counterweight is ready.”",
+    "echo": "The last column",
+    "dilemma": "In the kitchen, an empty chair waits beside Maelin. The Tallyman has counted every guest twice. An ink-stained finger rests on the blank line where his name should go.",
+    "choices": [
+      {
+        "id": "guest",
+        "faction": "greywake",
+        "label": "Write “Guest” and pull out the chair.",
+        "result": "He sits. All the clocks in Greywake begin to tick at different speeds.",
+        "carry": "At the stair the Tallyman passes you the last clean cup.",
+        "epilogue": "An extra place is always laid at supper. The guest insists on washing up."
+      },
+      {
+        "id": "resign",
+        "faction": "quiet_ledger",
+        "label": "Give him the pen to sign his own release.",
+        "result": "He draws a small, crooked boat. It is the only signature he remembers.",
+        "carry": "The Tallyman folds the page into a boat and sets it on the water.",
+        "epilogue": "The ferryman takes an apprentice who counts the waves for pleasure."
+      }
+    ],
+    "landmark": "The basin",
+    "notes": [
+      "There is a crack in the bottom of the bowl. All the water in the mountain is draining through it, one drop at a time.",
+      "On the rim of the basin a pair of wet handprints slowly fade. Someone has hung up the towel."
+    ],
+    "side": "quest_tallyman_s_exception"
+  }
+]

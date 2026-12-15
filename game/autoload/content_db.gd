@@ -10,6 +10,7 @@ const CATALOGS: Dictionary = {
 	"dialogue": "res://content/dialogue/dialogue.json",
 	"lore": "res://content/dialogue/lore.json",
 	"themes": "res://content/world/themes.json",
+	"chapters": "res://content/world/chapters.json",
 	"loot": "res://content/loot/loot_tables.json",
 	"localization": "res://content/localization/en.json"
 }

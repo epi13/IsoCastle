@@ -23,14 +23,20 @@ static func update_awareness(actor: Dictionary, player_position: Vector2i, tiles
 
 
 static func choose_action(actor: Dictionary, player: Dictionary, tiles: Array, occupied: Dictionary) -> Dictionary:
+	if actor.get("state") == "idle":
+		return {"type": "idle"}
 	var distance := maxi(absi(actor.position.x - player.position.x), absi(actor.position.y - player.position.y))
 	if float(actor.get("health", 1)) / maxf(1.0, float(actor.get("max_health", 1))) < 0.2 and actor.get("archetype") not in ["brute", "guardian", "boss"]:
 		return {"type": "retreat", "target": _step_away(actor.position, player.position, tiles)}
 	if actor.get("state") == "alert" and distance <= int(actor.get("reach", 1)):
 		return {"type": "attack", "target": player.position}
-	if actor.get("state") == "alert" and actor.get("archetype") in ["caster", "ranged"] and distance <= int(actor.get("range", 6)):
+	if actor.get("state") == "alert" and actor.get("archetype") in ["caster", "ranged"] and distance <= int(actor.get("range", 6)) and GridPathfinder.line_of_sight(tiles, actor.position, player.position):
 		return {"type": "ability", "target": player.position}
 	var target: Vector2i = actor.get("last_known", actor.get("home", actor.position))
+	if actor.get("state") == "return":
+		target = actor.get("home", actor.position)
+		if actor.position == target:
+			return {"type": "idle"}
 	var path := GridPathfinder.find_path(tiles, actor.position, target, occupied)
 	if path.size() > 1:
 		return {"type": "move", "target": path[1]}

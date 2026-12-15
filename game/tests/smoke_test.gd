@@ -155,12 +155,15 @@ func _initialize() -> void:
 			push_error("Chest pickup reduced inventory")
 			quit(1)
 			return
-	game.enemies[0].position = game.player.position + Vector2i(1, 0)
+	# A seeded chest need not have clear ground on its east side. Stage the
+	# two combat checks in the guaranteed, unobstructed arrival room.
+	game.player.position = game.level.start
+	game.enemies[0].position = game.player.position + Vector2i(0, 1)
 	game.enemies[0].health = 30
 	game.enemies[0].max_health = 30
 	game._melee_attack(0)
 	var mana_before := int(game.player.mana)
-	game.enemies[0].position = game.player.position + Vector2i(2, 0)
+	game.enemies[0].position = game.player.position + Vector2i(0, 2)
 	game.enemies[0].alive = true
 	game._recalculate_visibility()
 	game._cast_first_spell()
