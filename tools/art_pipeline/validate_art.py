@@ -17,6 +17,12 @@ PLAYER_REQUIRED = {
     "hit", "block", "use_item", "interact", "death", "victory",
 }
 ENEMY_REQUIRED = {"idle", "move", "attack", "hit", "special", "death"}
+# Runtime region reads in GameView depend on these exact atlas layouts.
+TERRAIN = {
+    "floor_tile": (96, 48, [48, 24], 4),
+    "wall_tile": (96, 136, [48, 112], 6),
+    "crossings": (96, 48, [48, 24], 9),
+}
 
 
 def main() -> int:
@@ -50,6 +56,19 @@ def main() -> int:
                     errors.append(f"missing RGBA mode {path_string}")
                 elif image.getchannel("A").getbbox() is None:
                     errors.append(f"empty alpha bounds {path_string}")
+                elif record["kind"] in TERRAIN:
+                    w, h, pivot, frames = TERRAIN[record["kind"]]
+                    if ((record.get("frame_width"), record.get("frame_height"), record.get("pivot")) != (w, h, pivot)
+                            or image.size != (frames * w, h)):
+                        errors.append(f"terrain layout differs from renderer {path_string}")
+                    else:
+                        for i in range(frames):
+                            if image.crop((i*w, 0, (i+1)*w, h)).getbbox() is None:
+                                errors.append(f"empty terrain frame {path_string}:{i}")
+                elif record["kind"] in {"player_sheet", "enemy_sheet", "npc_sheet", "object_sheet"}:
+                    if ((record.get("frame_width"), record.get("frame_height"), record.get("pivot")) != (64, 80, [32, 68])
+                            or image.size != (256 * len(record["directions"]), 80 * len(record["animations"]))):
+                        errors.append(f"sprite layout differs from renderer {path_string}")
         except OSError as exc:
             errors.append(f"broken PNG {path_string}: {exc}")
         if "frame_width" in record:
@@ -78,6 +97,9 @@ def main() -> int:
                     x, y, width, height = frame["rect"]
                     if x < 0 or y < 0 or x + width > record["width"] or y + height > record["height"]:
                         errors.append(f"broken atlas reference {path_string}:{animation}")
+    for resource in ("tiles/crossings.png", "environments/ruins.png", "sprites/objects/echo.png", "sprites/objects/landmark.png"):
+        if "res://assets/" + resource not in paths:
+            errors.append(f"missing scenery reference {resource}")
     referenced: set[str] = set()
     for catalog_path, fields in [
         ("content/items/items.json", ["icon"]), ("content/spells/spells.json", ["vfx"]),

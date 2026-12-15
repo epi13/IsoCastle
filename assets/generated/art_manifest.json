@@ -3241,6 +3241,15 @@
       "width": 640
     },
     {
+      "height": 360,
+      "id": "assets_environments_ruins",
+      "kind": "backdrop",
+      "mode": "RGBA",
+      "path": "res://assets/environments/ruins.png",
+      "sha256": "f1974092c346a30df20ab1a5caeebd70dff1c3a1fc567419ee8ee7832128a817",
+      "width": 640
+    },
+    {
       "content_id": "npc_ada_clasp",
       "height": 240,
       "id": "assets_portraits_npc_ada_clasp",
@@ -105325,7 +105334,7 @@
         32,
         68
       ],
-      "sha256": "e18731547d645cc4bbfdcc8011abe1efcc1987b8809e915488d1ae638d52cd76",
+      "sha256": "ab08518a8602c4deee335f1fcd06e91fb0eeafd2eac0005cfbf3aaef5481e93e",
       "width": 256
     },
     {
@@ -105389,7 +105398,71 @@
         32,
         68
       ],
-      "sha256": "a37c07d4d8319e76cc14f9826a633c2878804635022fbf2fe71f5f8ff397ae56",
+      "sha256": "709e5985764f5ea9ec60e694c70eafa8e9df8db40eef109805a6a084def0af52",
+      "width": 256
+    },
+    {
+      "animations": {
+        "animate": [
+          {
+            "direction": "state",
+            "frame": 0,
+            "rect": [
+              0,
+              0,
+              64,
+              80
+            ]
+          },
+          {
+            "direction": "state",
+            "frame": 1,
+            "rect": [
+              64,
+              0,
+              64,
+              80
+            ]
+          },
+          {
+            "direction": "state",
+            "frame": 2,
+            "rect": [
+              128,
+              0,
+              64,
+              80
+            ]
+          },
+          {
+            "direction": "state",
+            "frame": 3,
+            "rect": [
+              192,
+              0,
+              64,
+              80
+            ]
+          }
+        ]
+      },
+      "content_id": "echo",
+      "directions": [
+        "state"
+      ],
+      "frame_height": 80,
+      "frame_width": 64,
+      "frames_per_direction": 4,
+      "height": 80,
+      "id": "assets_sprites_objects_echo",
+      "kind": "object_sheet",
+      "mode": "RGBA",
+      "path": "res://assets/sprites/objects/echo.png",
+      "pivot": [
+        32,
+        68
+      ],
+      "sha256": "3f1b1adc441fd2ba03ae76cb8d573e580acaa8a07bc9f0edd52d913b39c7493b",
       "width": 256
     },
     {
@@ -105582,6 +105655,70 @@
         68
       ],
       "sha256": "a53fa329459b458055924dcf66559d1df21c61f1b5ebca07dc15e745fe49da5b",
+      "width": 256
+    },
+    {
+      "animations": {
+        "animate": [
+          {
+            "direction": "state",
+            "frame": 0,
+            "rect": [
+              0,
+              0,
+              64,
+              80
+            ]
+          },
+          {
+            "direction": "state",
+            "frame": 1,
+            "rect": [
+              64,
+              0,
+              64,
+              80
+            ]
+          },
+          {
+            "direction": "state",
+            "frame": 2,
+            "rect": [
+              128,
+              0,
+              64,
+              80
+            ]
+          },
+          {
+            "direction": "state",
+            "frame": 3,
+            "rect": [
+              192,
+              0,
+              64,
+              80
+            ]
+          }
+        ]
+      },
+      "content_id": "landmark",
+      "directions": [
+        "state"
+      ],
+      "frame_height": 80,
+      "frame_width": 64,
+      "frames_per_direction": 4,
+      "height": 80,
+      "id": "assets_sprites_objects_landmark",
+      "kind": "object_sheet",
+      "mode": "RGBA",
+      "path": "res://assets/sprites/objects/landmark.png",
+      "pivot": [
+        32,
+        68
+      ],
+      "sha256": "7bce7ff6b05cc62164c84c2bf9e366c95d6f3043f7effb5192fbed1b2dca2708",
       "width": 256
     },
     {
@@ -105901,7 +106038,7 @@
         32,
         68
       ],
-      "sha256": "82a3432998c85f6ee1666b2f1d4992602caaadd038991cc2f2e7ce597be73f99",
+      "sha256": "71f36aaec4e64dcf64a829be99b078c2b7bd10ad01761399766f3bd617403ff8",
       "width": 256
     },
     {
@@ -129264,6 +129401,8 @@
     },
     {
       "content_id": "theme_bluecap_hollows",
+      "frame_height": 48,
+      "frame_width": 96,
       "height": 48,
       "id": "assets_tiles_bluecap_hollows_floor",
       "kind": "floor_tile",
@@ -129273,25 +129412,48 @@
         48,
         24
       ],
-      "sha256": "c62b6871d72acc7433a569fa3d274e052564264d2255adf47cf80bee41b42ac2",
-      "width": 96
+      "sha256": "1e113c32ee8986ce330ed6d6a628692cab8649c9f2dd4955ea4d753164b4af0f",
+      "variants": 4,
+      "width": 384
     },
     {
       "content_id": "theme_bluecap_hollows",
-      "height": 96,
+      "cutaways": 2,
+      "frame_height": 136,
+      "frame_width": 96,
+      "height": 136,
       "id": "assets_tiles_bluecap_hollows_wall",
       "kind": "wall_tile",
       "mode": "RGBA",
       "path": "res://assets/tiles/bluecap_hollows_wall.png",
       "pivot": [
         48,
-        92
+        112
       ],
-      "sha256": "708bf709a37b0eab5de84afebb54c6a01538db393f0c942a2b1aa8ad88142e88",
-      "width": 96
+      "sha256": "01007c508b03da3a8f07d93bd219d02f5439ca69bb8a2bd86cea7e95693d66df",
+      "variants": 4,
+      "width": 576
+    },
+    {
+      "frame_height": 48,
+      "frame_width": 96,
+      "height": 48,
+      "id": "assets_tiles_crossings",
+      "kind": "crossings",
+      "mode": "RGBA",
+      "path": "res://assets/tiles/crossings.png",
+      "pivot": [
+        48,
+        24
+      ],
+      "sha256": "02babbc585dab8e18b76cd969bcf30755a27a7f0f8c4e60f539b59296ee9f8c3",
+      "variants": 9,
+      "width": 864
     },
     {
       "content_id": "theme_drowned_footings",
+      "frame_height": 48,
+      "frame_width": 96,
       "height": 48,
       "id": "assets_tiles_drowned_footings_floor",
       "kind": "floor_tile",
@@ -129301,25 +129463,32 @@
         48,
         24
       ],
-      "sha256": "a27dc356788171b1d7b1b7678f15d6b866a03b027b94f8e4da7841ba8d4fb23a",
-      "width": 96
+      "sha256": "ffc1416d0f088dc87c482ed95d5da7355960f6fd9de68d3dc67fba62687a10f6",
+      "variants": 4,
+      "width": 384
     },
     {
       "content_id": "theme_drowned_footings",
-      "height": 96,
+      "cutaways": 2,
+      "frame_height": 136,
+      "frame_width": 96,
+      "height": 136,
       "id": "assets_tiles_drowned_footings_wall",
       "kind": "wall_tile",
       "mode": "RGBA",
       "path": "res://assets/tiles/drowned_footings_wall.png",
       "pivot": [
         48,
-        92
+        112
       ],
-      "sha256": "411217d793650db021e0082284597467cd7da1d3a87197f51f86ea1e9954ef48",
-      "width": 96
+      "sha256": "51f50e49a821f6718c4ddb1cc50f120d7a0f54bbb292b3e854e4be4dfe0a2655",
+      "variants": 4,
+      "width": 576
     },
     {
       "content_id": "theme_ember_underdeep",
+      "frame_height": 48,
+      "frame_width": 96,
       "height": 48,
       "id": "assets_tiles_ember_underdeep_floor",
       "kind": "floor_tile",
@@ -129329,25 +129498,32 @@
         48,
         24
       ],
-      "sha256": "39deb8f617e1bd25203d9e40ff0e5aa5935ef71305f927c8ce18738743709c7f",
-      "width": 96
+      "sha256": "d46dff14a5804b8e4fd023c09a6df6062c1de7181d8735a4303afb205b682d03",
+      "variants": 4,
+      "width": 384
     },
     {
       "content_id": "theme_ember_underdeep",
-      "height": 96,
+      "cutaways": 2,
+      "frame_height": 136,
+      "frame_width": 96,
+      "height": 136,
       "id": "assets_tiles_ember_underdeep_wall",
       "kind": "wall_tile",
       "mode": "RGBA",
       "path": "res://assets/tiles/ember_underdeep_wall.png",
       "pivot": [
         48,
-        92
+        112
       ],
-      "sha256": "38dd607611a98cbcae16c40678b5eb6eb5f97e86c39bedd4f8b00b4cfed9fc33",
-      "width": 96
+      "sha256": "b6687b6f3b5fd4c63d02088f24732d51ea694d7b25571d24b5f9b7add10819aa",
+      "variants": 4,
+      "width": 576
     },
     {
       "content_id": "theme_halls_of_lent_voices",
+      "frame_height": 48,
+      "frame_width": 96,
       "height": 48,
       "id": "assets_tiles_halls_of_lent_voices_floor",
       "kind": "floor_tile",
@@ -129357,25 +129533,32 @@
         48,
         24
       ],
-      "sha256": "2ee59a2c2fc32d6bdedff4089023595d6af80468219ff15a2af6654185ab6f77",
-      "width": 96
+      "sha256": "2107d4bcf522566470df4ba686f0231a0e06dfba70226e0e7dbc2bc3b8ee558b",
+      "variants": 4,
+      "width": 384
     },
     {
       "content_id": "theme_halls_of_lent_voices",
-      "height": 96,
+      "cutaways": 2,
+      "frame_height": 136,
+      "frame_width": 96,
+      "height": 136,
       "id": "assets_tiles_halls_of_lent_voices_wall",
       "kind": "wall_tile",
       "mode": "RGBA",
       "path": "res://assets/tiles/halls_of_lent_voices_wall.png",
       "pivot": [
         48,
-        92
+        112
       ],
-      "sha256": "656acc4d2d030851ff18654890187a1fbfe09e440f4a78deb47a2564c1b602aa",
-      "width": 96
+      "sha256": "6c889157a1855743012851a393b1b001c2956c89ee5528586530a71cae40e3d8",
+      "variants": 4,
+      "width": 576
     },
     {
       "content_id": "theme_lorn_ice_vaults",
+      "frame_height": 48,
+      "frame_width": 96,
       "height": 48,
       "id": "assets_tiles_lorn_ice_vaults_floor",
       "kind": "floor_tile",
@@ -129385,25 +129568,32 @@
         48,
         24
       ],
-      "sha256": "e24931325a4237f967e963bb82b2c3c44d865289d77fc6d821fc88506feabc85",
-      "width": 96
+      "sha256": "4f2cc8d6538ecfdceebe378d80dee6df0f6aa3b01a9fb8f268f581715b393e28",
+      "variants": 4,
+      "width": 384
     },
     {
       "content_id": "theme_lorn_ice_vaults",
-      "height": 96,
+      "cutaways": 2,
+      "frame_height": 136,
+      "frame_width": 96,
+      "height": 136,
       "id": "assets_tiles_lorn_ice_vaults_wall",
       "kind": "wall_tile",
       "mode": "RGBA",
       "path": "res://assets/tiles/lorn_ice_vaults_wall.png",
       "pivot": [
         48,
-        92
+        112
       ],
-      "sha256": "525e0e486b3a9f52bd9ac77a747b4f30456f080fcd255552068099d610f28c18",
-      "width": 96
+      "sha256": "7379935b2b523c41ea441919aa87ff4aa97e9ec35b4a1490187cb47a4a372948",
+      "variants": 4,
+      "width": 576
     },
     {
       "content_id": "theme_mosswake_barrows",
+      "frame_height": 48,
+      "frame_width": 96,
       "height": 48,
       "id": "assets_tiles_mosswake_barrows_floor",
       "kind": "floor_tile",
@@ -129413,25 +129603,32 @@
         48,
         24
       ],
-      "sha256": "469b4bb1ef175463426631e5d719915ee89a9c9cddb9dd61750ee748384dc315",
-      "width": 96
+      "sha256": "5c21486c2146a2c1f499222fd28743c57aebe7eb32036d881d97d58f2c16e138",
+      "variants": 4,
+      "width": 384
     },
     {
       "content_id": "theme_mosswake_barrows",
-      "height": 96,
+      "cutaways": 2,
+      "frame_height": 136,
+      "frame_width": 96,
+      "height": 136,
       "id": "assets_tiles_mosswake_barrows_wall",
       "kind": "wall_tile",
       "mode": "RGBA",
       "path": "res://assets/tiles/mosswake_barrows_wall.png",
       "pivot": [
         48,
-        92
+        112
       ],
-      "sha256": "c6639167cd870ca592aa28f4658de0c76d9e6ec04177a8a8bcb18d15e7b87f37",
-      "width": 96
+      "sha256": "6ed720b9bec5cd77a6742333c7e9e7ab7d90692362556675e60eab8fbc7b127b",
+      "variants": 4,
+      "width": 576
     },
     {
       "content_id": "theme_quiet_workshops",
+      "frame_height": 48,
+      "frame_width": 96,
       "height": 48,
       "id": "assets_tiles_quiet_workshops_floor",
       "kind": "floor_tile",
@@ -129441,25 +129638,32 @@
         48,
         24
       ],
-      "sha256": "8f1255615dd09e676fa8d0f3a188b52d2e27d607848727bbb9ea5eca27eaf99b",
-      "width": 96
+      "sha256": "a41a3af8cbf6fe6e84fed838d91d5d773ae4199d4162c05161dbf3ec12562527",
+      "variants": 4,
+      "width": 384
     },
     {
       "content_id": "theme_quiet_workshops",
-      "height": 96,
+      "cutaways": 2,
+      "frame_height": 136,
+      "frame_width": 96,
+      "height": 136,
       "id": "assets_tiles_quiet_workshops_wall",
       "kind": "wall_tile",
       "mode": "RGBA",
       "path": "res://assets/tiles/quiet_workshops_wall.png",
       "pivot": [
         48,
-        92
+        112
       ],
-      "sha256": "8e3ecb7f6864d7ad08e7c6997b4902fddbd0c5c9b4834d26acb47846e67e42f8",
-      "width": 96
+      "sha256": "4576e559a7ed953e17efc442d18a38b474f582353c99c32ad10d30c08fd0d77f",
+      "variants": 4,
+      "width": 576
     },
     {
       "content_id": "theme_root_caught_cloister",
+      "frame_height": 48,
+      "frame_width": 96,
       "height": 48,
       "id": "assets_tiles_root_caught_cloister_floor",
       "kind": "floor_tile",
@@ -129469,25 +129673,32 @@
         48,
         24
       ],
-      "sha256": "2a53528ba40a74696537369050e65944b6e52c3cd8fa3920dd9cf9b8e0683e3e",
-      "width": 96
+      "sha256": "50bc20ab90d975738550aae1397bcdc0a2438b267200176b1ed0b3128033bed9",
+      "variants": 4,
+      "width": 384
     },
     {
       "content_id": "theme_root_caught_cloister",
-      "height": 96,
+      "cutaways": 2,
+      "frame_height": 136,
+      "frame_width": 96,
+      "height": 136,
       "id": "assets_tiles_root_caught_cloister_wall",
       "kind": "wall_tile",
       "mode": "RGBA",
       "path": "res://assets/tiles/root_caught_cloister_wall.png",
       "pivot": [
         48,
-        92
+        112
       ],
-      "sha256": "0a4f3f7d9a2bf791db08c980b2ba95c94bddd0b7309013537e58d00afa9da3bf",
-      "width": 96
+      "sha256": "93e31494549133c37ac58c5e6283ff06d4e61082ba0dccc41957b5f60e512bae",
+      "variants": 4,
+      "width": 576
     },
     {
       "content_id": "theme_star_wheel_rooms",
+      "frame_height": 48,
+      "frame_width": 96,
       "height": 48,
       "id": "assets_tiles_star_wheel_rooms_floor",
       "kind": "floor_tile",
@@ -129497,25 +129708,32 @@
         48,
         24
       ],
-      "sha256": "e3c7c94fb131d249a2251df88c53c0dc6342431794b7fe99d9e0b3f65890687f",
-      "width": 96
+      "sha256": "ce5aae9e12f420872e5c8e08439eed94f1bed13ee781cbd766ff620a999f606e",
+      "variants": 4,
+      "width": 384
     },
     {
       "content_id": "theme_star_wheel_rooms",
-      "height": 96,
+      "cutaways": 2,
+      "frame_height": 136,
+      "frame_width": 96,
+      "height": 136,
       "id": "assets_tiles_star_wheel_rooms_wall",
       "kind": "wall_tile",
       "mode": "RGBA",
       "path": "res://assets/tiles/star_wheel_rooms_wall.png",
       "pivot": [
         48,
-        92
+        112
       ],
-      "sha256": "69ecadffaebad1e6601117c5b2b4b0b1d241c11f2801f0ba3c31a4d1fd502baa",
-      "width": 96
+      "sha256": "8f85d25adc8ad10d41453ba163606b999a1b22cb405d1553e5abd27fd1472d45",
+      "variants": 4,
+      "width": 576
     },
     {
       "content_id": "theme_sundered_delvings",
+      "frame_height": 48,
+      "frame_width": 96,
       "height": 48,
       "id": "assets_tiles_sundered_delvings_floor",
       "kind": "floor_tile",
@@ -129525,25 +129743,32 @@
         48,
         24
       ],
-      "sha256": "de293e850c38abb496d16ba3107898c4d7f18f733529ac6838b9828febfdfac8",
-      "width": 96
+      "sha256": "69793181efba0fc12b58853483906b3a4855f561ae49b98ccd4887effd96b4ac",
+      "variants": 4,
+      "width": 384
     },
     {
       "content_id": "theme_sundered_delvings",
-      "height": 96,
+      "cutaways": 2,
+      "frame_height": 136,
+      "frame_width": 96,
+      "height": 136,
       "id": "assets_tiles_sundered_delvings_wall",
       "kind": "wall_tile",
       "mode": "RGBA",
       "path": "res://assets/tiles/sundered_delvings_wall.png",
       "pivot": [
         48,
-        92
+        112
       ],
-      "sha256": "fa07528f88cf63c7af28a13dbc87cd6e4b73736f9e5308c98182a347e13dcc59",
-      "width": 96
+      "sha256": "1a2697f866a6d25481582c1ec266c0943b9f749e3a14ccc97b2e083147725d1d",
+      "variants": 4,
+      "width": 576
     },
     {
       "content_id": "theme_the_unhoused_choir",
+      "frame_height": 48,
+      "frame_width": 96,
       "height": 48,
       "id": "assets_tiles_the_unhoused_choir_floor",
       "kind": "floor_tile",
@@ -129553,25 +129778,32 @@
         48,
         24
       ],
-      "sha256": "be195d2705ad8eaaf6a9efd828713ef40343b04cb1833c7b8b804d89abd0e648",
-      "width": 96
+      "sha256": "971294274e00490be9bc6a2139547436979f46f6b8e55d1567723e518a3c300b",
+      "variants": 4,
+      "width": 384
     },
     {
       "content_id": "theme_the_unhoused_choir",
-      "height": 96,
+      "cutaways": 2,
+      "frame_height": 136,
+      "frame_width": 96,
+      "height": 136,
       "id": "assets_tiles_the_unhoused_choir_wall",
       "kind": "wall_tile",
       "mode": "RGBA",
       "path": "res://assets/tiles/the_unhoused_choir_wall.png",
       "pivot": [
         48,
-        92
+        112
       ],
-      "sha256": "ca82e1add0e266236f81c877982f4d347d7273db256db839ff615d112ed2b826",
-      "width": 96
+      "sha256": "d10e162ca2c2ad452afdcef437239ad9f242832611f94bf76bed7ee5b6c0697f",
+      "variants": 4,
+      "width": 576
     },
     {
       "content_id": "theme_wind_carved_crown",
+      "frame_height": 48,
+      "frame_width": 96,
       "height": 48,
       "id": "assets_tiles_wind_carved_crown_floor",
       "kind": "floor_tile",
@@ -129581,22 +129813,27 @@
         48,
         24
       ],
-      "sha256": "ffd2c419f65887e10c65e5b061478952659c9f47fe853803f61602b9b6f2f4e2",
-      "width": 96
+      "sha256": "fc52f2a2b0c8ec100609bac9892d8c5f85711a7b9a5a6b4b215eb017c9564eb9",
+      "variants": 4,
+      "width": 384
     },
     {
       "content_id": "theme_wind_carved_crown",
-      "height": 96,
+      "cutaways": 2,
+      "frame_height": 136,
+      "frame_width": 96,
+      "height": 136,
       "id": "assets_tiles_wind_carved_crown_wall",
       "kind": "wall_tile",
       "mode": "RGBA",
       "path": "res://assets/tiles/wind_carved_crown_wall.png",
       "pivot": [
         48,
-        92
+        112
       ],
-      "sha256": "de6645df3d52d0107dfdb0b2fb33284f4c122051e3aa985e9493b17f6465f6fa",
-      "width": 96
+      "sha256": "c08eb18033edefec68e655e380506ac86a9bedf6559c9828c2504712f0e2ea2b",
+      "variants": 4,
+      "width": 576
     },
     {
       "content_id": "armor_bellfounder_s_plate",

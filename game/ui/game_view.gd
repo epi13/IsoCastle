@@ -1268,17 +1268,12 @@ func screen_to_grid(screen: Vector2) -> Vector2i:
 
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color("#050a10"))
-	draw_rect(world_view_rect, Color("#09131b"))
+	draw_texture_rect(_texture("res://assets/environments/ruins.png"), world_view_rect, false)
 	draw_rect(world_view_rect, Color("#42505a"), false, 1.0)
 	if level.is_empty():
 		return
-	var theme_index := depth % 12
-	var floor_palette := [
-		Color("#53614c"), Color("#554d45"), Color("#395c64"), Color("#60768a"),
-		Color("#405a40"), Color("#5a5346"), Color("#514b60"), Color("#42624e"),
-		Color("#704537"), Color("#4d506e"), Color("#4d6377"), Color("#493f58")
-	]
-	var floor_color: Color = floor_palette[theme_index]
+	var crossings := _texture("res://assets/tiles/crossings.png")
+	var current := int(Time.get_ticks_msec() / 350)
 	var renderables: Array[Dictionary] = []
 	for y in range(int(level.height)):
 		for x in range(int(level.width)):
@@ -1291,29 +1286,15 @@ func _draw() -> void:
 			var center := grid_to_screen(position)
 			if not world_view_rect.grow(180.0).has_point(center):
 				continue
-			var light := _tile_light(position)
-			var variation := 0.91 + float(posmod(x * 37 + y * 61 + int(level.seed), 13)) / 100.0
-			var color := floor_color * light * variation
-			var diamond := PackedVector2Array([
-				center + Vector2(0, -TILE_HEIGHT * 0.5) * camera_model.zoom, center + Vector2(TILE_WIDTH * 0.5, 0) * camera_model.zoom,
-				center + Vector2(0, TILE_HEIGHT * 0.5) * camera_model.zoom, center + Vector2(-TILE_WIDTH * 0.5, 0) * camera_model.zoom
-			])
 			if tile == "wall":
 				renderables.append({"kind": "wall", "position": position, "sort": _sort_key(position, 0)})
-			else:
-				if tile == "stairs": color = Color("#a78043") * light
-				elif tile == "water": color = Color("#2f6475") * light
-				elif tile == "ice": color = Color("#91bec7") * light
-				if floor_texture:
-					var tile_size := Vector2(TILE_WIDTH, TILE_HEIGHT) * camera_model.zoom
-					draw_texture_rect(floor_texture, Rect2(center - tile_size * 0.5, tile_size), false, Color(color.r, color.g, color.b, 1.0))
-				else:
-					draw_colored_polygon(diamond, color)
-				draw_polyline(diamond + PackedVector2Array([diamond[0]]), Color("#17242a") * light, maxf(1.0, camera_model.zoom))
-				if tile == "stairs":
-					_draw_stairs(center, light)
+				continue
+			_draw_ground(position, center, tile, crossings, current)
 			if position == hover_tile and visible_tiles.has(position):
-				draw_polyline(diamond + PackedVector2Array([diamond[0]]), Color("#f1d58e"), 2.5)
+				var dx := Vector2(TILE_WIDTH * 0.5, 0) * camera_model.zoom
+				var dy := Vector2(0, TILE_HEIGHT * 0.5) * camera_model.zoom
+				var outline := PackedVector2Array([center - dy, center + dx, center + dy, center - dx, center - dy])
+				draw_polyline(outline, Color("#f1d58e"), 2.5)
 	for object: Dictionary in level.objects:
 		if not visible_tiles.has(object.position) or bool(object.get("hidden", false)) or bool(object.get("taken", false)):
 			continue
@@ -1365,27 +1346,65 @@ func _tile_light(position: Vector2i) -> float:
 	return clampf(1.02 - distance * 0.045, 0.63, 1.0)
 
 
-func _draw_wall(position: Vector2i) -> void:
-	if wall_texture == null:
-		return
-	var foot := grid_to_screen(position)
-	var wall_size := Vector2(96, 96) * camera_model.zoom
+func _bridge_frame(position: Vector2i) -> int:
+	# Use the long axis of a span; for a single boardwalk, cross the channel.
+	var axis := 0
+	for direction: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+		var adjacent := position + direction
+		if GridPathfinder.is_walkable(level.tiles, adjacent):
+			var sign_x := 1 if direction.x != 0 else -1
+			match level.tiles[adjacent.y][adjacent.x]:
+				"bridge": axis += sign_x * 3
+				"water": axis -= sign_x
+	return 6 if axis >= 0 else 7
+
+
+func _draw_ground(position: Vector2i, center: Vector2, tile: String, crossings: Texture2D, current: int) -> void:
+	# Cosmetic variation is stable across saves and never consumes gameplay RNG.
+	var stamp := hash(Vector3i(position.x, position.y, int(level.seed)))
+	var sheet := crossings
+	var frame := 0
+	match tile:
+		"water": frame = posmod(stamp + current, 4)
+		"ice": frame = 4 + posmod(stamp, 2)
+		"bridge": frame = _bridge_frame(position)
+		"stairs": frame = 8
+		_:
+			sheet = floor_texture
+			frame = posmod(stamp, 4)
 	var light := _tile_light(position)
-	var alpha := 1.0
-	if position.distance_squared_to(player.position) <= 16 and position.x + position.y > player.position.x + player.position.y:
-		alpha = 0.30
-	draw_texture_rect(wall_texture, Rect2(foot - Vector2(48, 92) * camera_model.zoom, wall_size), false, Color(light, light, light, alpha))
+	var tile_size := Vector2(TILE_WIDTH, TILE_HEIGHT) * camera_model.zoom
+	var src := Rect2(frame * TILE_WIDTH, 0, TILE_WIDTH, TILE_HEIGHT)
+	draw_texture_rect_region(sheet, Rect2(center - tile_size * 0.5, tile_size), src, Color(light, light, light))
+	# A narrow contact shadow anchors the rear courses without darkening open floor.
+	var top := center - Vector2(0, tile_size.y * 0.5)
+	for direction: Vector2i in [Vector2i.LEFT, Vector2i.UP]:
+		if not GridPathfinder.is_walkable(level.tiles, position + direction):
+			var edge := center + Vector2(-0.5 if direction.x else 0.5, 0) * tile_size.x
+			var shade := PackedVector2Array([top, edge, edge.lerp(center, 0.22), top.lerp(center, 0.22)])
+			draw_colored_polygon(shade, Color(0.03, 0.04, 0.09, 0.32))
 
 
-func _draw_stairs(center: Vector2, light: float) -> void:
-	for step in range(5):
-		var offset := Vector2(0, float(step - 2) * 5.0) * camera_model.zoom
-		var half_width := (30.0 - absf(float(step - 2)) * 3.0) * camera_model.zoom
-		draw_line(center + offset - Vector2(half_width, 0), center + offset + Vector2(half_width, 0), Color("#d4b574") * light, maxf(1.0, camera_model.zoom * 2.0))
+func _draw_wall(position: Vector2i) -> void:
+	var stamp := hash(Vector3i(position.x, position.y, int(level.seed)))
+	var variant := maxi(0, posmod(stamp, 7) - 3)
+	# Cut away near-side courses where they would obscure a discovered corridor.
+	for direction: Vector2i in [Vector2i.LEFT, Vector2i.UP]:
+		var behind := position + direction
+		if discovered.has(behind) and GridPathfinder.is_walkable(level.tiles, behind):
+			variant = 4 + posmod(stamp, 2)
+			break
+	var foot := grid_to_screen(position)
+	var light := _tile_light(position)
+	var dest := Rect2(foot - Vector2(48, 112) * camera_model.zoom, Vector2(96, 136) * camera_model.zoom)
+	draw_texture_rect_region(wall_texture, dest, Rect2(variant * 96, 0, 96, 136), Color(light, light, light))
 
 
 func _draw_world_object(object: Dictionary) -> void:
 	var foot := grid_to_screen(object.position)
+	var opened := bool(object.get("opened", false))
+	if bool(object.get("disarmed", false)) or (object.type == "locked_door" and not bool(object.locked)):
+		return
 	if object.type == "key":
 		draw_circle(foot - Vector2(0, 20) * camera_model.zoom, 8.0 * camera_model.zoom, Color("#e8c66f"), false, maxf(2.0, camera_model.zoom * 3.0))
 		draw_line(foot + Vector2(5, -15) * camera_model.zoom, foot + Vector2(16, -4) * camera_model.zoom, Color("#e8c66f"), maxf(2.0, camera_model.zoom * 3.0))
@@ -1393,15 +1412,28 @@ func _draw_world_object(object: Dictionary) -> void:
 	var sprite_id := String(object.type)
 	if sprite_id in ["locked_door", "secret_door"]:
 		sprite_id = "door"
-	if sprite_id == "chest" and bool(object.get("opened", false)):
+	if opened and sprite_id in ["chest", "door"]:
 		return
 	var path := "res://assets/sprites/objects/%s.png" % sprite_id
 	if not ResourceLoader.exists(path):
 		return
 	var texture := _texture(path)
-	var frame := int(Time.get_ticks_msec() / 170) % 4 if sprite_id in ["trap", "fire", "portal", "magic"] else 0
+	var shrine := sprite_id in ["echo", "landmark"]
+	var animated := not opened and (shrine or sprite_id in ["trap", "fire", "portal", "magic"])
+	var frame := int(Time.get_ticks_msec() / 170) % 4 if animated else 0
+	var tint := Color.WHITE
+	if shrine and not opened:
+		var glow := Color("#58f1ff") if sprite_id == "echo" else Color("#ffb450")
+		var time := Time.get_ticks_msec() / 1000.0
+		_draw_flat_ellipse(foot, Vector2(34, 16) * camera_model.zoom, Color(glow, 0.14 + sin(3.0 * time) * 0.04))
+		for n in range(4):
+			var phase := fposmod(time * 0.55 + n * 0.25, 1.0)
+			var point := Vector2(18.0 * sin(time + n * 2.4), -26.0 - phase * 44.0)
+			draw_circle(foot + point * camera_model.zoom, 1.6 * camera_model.zoom, Color(glow, sin(PI * phase)))
+	elif shrine:
+		tint = Color(0.46, 0.50, 0.55, 0.84)
 	var object_size := Vector2(64, 80) * camera_model.zoom
-	draw_texture_rect_region(texture, Rect2(foot - Vector2(32, 68) * camera_model.zoom, object_size), Rect2(frame * 64, 0, 64, 80))
+	draw_texture_rect_region(texture, Rect2(foot - Vector2(32, 68) * camera_model.zoom, object_size), Rect2(frame * 64, 0, 64, 80), tint)
 
 
 func _draw_actor_sprite(foot: Vector2, path: String, animation_names: Array, animation: String, direction: String, alive: bool, is_player: bool) -> void:
@@ -1409,8 +1441,9 @@ func _draw_actor_sprite(foot: Vector2, path: String, animation_names: Array, ani
 		_draw_actor(foot, Color("#a7d5dc") if is_player else Color("#c8685c"), is_player, alive)
 		return
 	var texture := _texture(path)
-	var frame_width := 96
-	var frame_height := 128
+	# Source cells and pivot must match the generator, independent of display size.
+	var frame_width := 64
+	var frame_height := 80
 	var direction_count := maxi(1, texture.get_width() / (frame_width * 4))
 	var directions: Array = ["s", "sw", "w", "nw", "n", "ne", "e", "se"] if direction_count == 8 else ["s", "w", "n", "e"]
 	var resolved_direction := direction
@@ -1421,10 +1454,15 @@ func _draw_actor_sprite(foot: Vector2, path: String, animation_names: Array, ani
 	var frame_delay := 250 if animation == "idle" else 115
 	var frame := int(Time.get_ticks_msec() / frame_delay) % 4
 	var source := Rect2((direction_index * 4 + frame) * frame_width, animation_index * frame_height, frame_width, frame_height)
-	var destination_size := Vector2(frame_width, frame_height) * camera_model.zoom
-	draw_texture_rect_region(texture, Rect2(foot - Vector2(48, 112) * camera_model.zoom, destination_size), source)
-	if is_player:
-		draw_circle(foot - Vector2(0, 3) * camera_model.zoom, 18.0 * camera_model.zoom, Color(0.68, 0.92, 0.98, 0.16), false, maxf(1.0, 2.0 * camera_model.zoom))
+	var scale_factor := 1.5 * camera_model.zoom
+	var destination_size := Vector2(frame_width, frame_height) * scale_factor
+	var ring := Color("#83f7ff") if is_player else Color("#ff9679")
+	if animation_names == NPC_ANIMATIONS:
+		ring = Color("#ffd78a")
+	var contact := foot - Vector2(0, 3) * camera_model.zoom
+	_draw_flat_ellipse(contact, Vector2(25, 11) * camera_model.zoom, Color(ring, 0.85 if is_player else 0.55))
+	_draw_flat_ellipse(contact, Vector2(23, 9) * camera_model.zoom, Color(0.04, 0.08, 0.14, 0.82))
+	draw_texture_rect_region(texture, Rect2(foot - Vector2(32, 68) * scale_factor, destination_size), source)
 
 
 func _draw_developer_overlay(renderables: Array[Dictionary]) -> void:
