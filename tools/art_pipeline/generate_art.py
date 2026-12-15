@@ -14,8 +14,9 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 if __package__:
-    from . import scenery
+    from . import npc_art, scenery
 else:
+    import npc_art
     import scenery
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -205,7 +206,7 @@ def actor_frame(asset_id: str, direction: int, animation: str, frame: int, impor
     return image
 
 
-def actor_sheet(asset_id: str, animations: list[str], directions: list[str]) -> tuple[Image.Image, dict]:
+def actor_sheet(asset_id: str, animations: list[str], directions: list[str], costume=None) -> tuple[Image.Image, dict]:
     important = len(directions) == 8
     columns = len(directions) * 4
     sheet = Image.new("RGBA", (columns * FRAME[0], len(animations) * FRAME[1]), (0, 0, 0, 0))
@@ -216,7 +217,9 @@ def actor_sheet(asset_id: str, animations: list[str], directions: list[str]) -> 
             for frame in range(4):
                 x = (direction_index * 4 + frame) * FRAME[0]
                 y = row * FRAME[1]
-                sheet.alpha_composite(actor_frame(asset_id, direction_index, animation, frame, important), (x, y))
+                cell = (npc_art.frame_for(costume, direction_index, animation, frame) if costume
+                        else actor_frame(asset_id, direction_index, animation, frame, important))
+                sheet.alpha_composite(cell, (x, y))
                 frames.append({"direction": direction, "frame": frame, "rect": [x, y, FRAME[0], FRAME[1]]})
         animation_meta[animation] = frames
     return sheet, {
@@ -344,6 +347,21 @@ def generate_scenery(themes: list[dict]) -> list[dict]:
     return records
 
 
+def generate_npcs(npcs: list[dict]) -> list[dict]:
+    assert {npc["id"].removeprefix("npc_") for npc in npcs} == set(npc_art.CAST), "NPC costume coverage differs from catalog"
+    records = []
+    for npc in npcs:
+        key = npc["id"]
+        costume = npc_art.CAST[key.removeprefix("npc_")]
+        sheet, metadata = actor_sheet(key, ["idle", "walk", "interact", "sleep"], DIRECTIONS_8, costume)
+        save_png(sheet, npc["sprite"].removeprefix("res://"), records, "npc_sheet", {"content_id": key, **metadata})
+        background = paper_texture((192, 240), key, (25, 36, 45)).convert("RGBA")
+        portrait_image = npc_art.portrait_for(costume, background)
+        save_png(portrait_image, npc["portrait"].removeprefix("res://"), records, "portrait",
+                 {"content_id": key, "pivot": [96, 220]})
+    return records
+
+
 def generate() -> list[dict]:
     manifest: list[dict] = []
     items = read_json("content/items/items.json")
@@ -366,10 +384,7 @@ def generate() -> list[dict]:
         directions = DIRECTIONS_8 if int(enemy["directions"]) == 8 else DIRECTIONS_4
         sheet, metadata = actor_sheet(enemy["id"], ENEMY_ANIMATIONS, directions)
         save_png(sheet, enemy["sprite"].removeprefix("res://"), manifest, "enemy_sheet", {"content_id": enemy["id"], **metadata})
-    for npc in npcs:
-        sheet, metadata = actor_sheet(npc["id"], ["idle", "walk", "interact", "sleep"], DIRECTIONS_8)
-        save_png(sheet, npc["sprite"].removeprefix("res://"), manifest, "npc_sheet", {"content_id": npc["id"], **metadata})
-        save_png(portrait(npc["id"]), npc["portrait"].removeprefix("res://"), manifest, "portrait", {"content_id": npc["id"], "pivot": [96, 220]})
+    manifest.extend(generate_npcs(npcs))
     for presentation in ["aurora", "ember", "reed", "rime", "stone", "moth"]:
         sheet, metadata = actor_sheet(f"player_{presentation}", PLAYER_ANIMATIONS, DIRECTIONS_8)
         save_png(sheet, f"assets/sprites/player/player_{presentation}.png", manifest, "player_sheet", {"content_id": f"player_{presentation}", **metadata})
@@ -416,12 +431,14 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--check", action="store_true")
     parser.add_argument("--scenery", action="store_true", help="Regenerate only terrain, backdrop and world props")
+    parser.add_argument("--npcs", action="store_true", help="Regenerate only NPC sprites and portraits")
     args = parser.parse_args()
     if args.check:
         return check()
-    if args.scenery:
+    if args.scenery or args.npcs:
         prior = json.loads((ROOT / "assets/generated/art_manifest.json").read_text(encoding="utf-8"))["assets"]
-        records = generate_scenery(read_json("content/world/themes.json"))
+        records = (generate_npcs(read_json("content/actors/npcs.json")) if args.npcs
+                   else generate_scenery(read_json("content/world/themes.json")))
         updated_paths = {record["path"] for record in records}
         write_manifest([r for r in prior if r["path"] not in updated_paths] + records)
         print(f"Generated {len(records)} scenery assets with seed {SEED}")

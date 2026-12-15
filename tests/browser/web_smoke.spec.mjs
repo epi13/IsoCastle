@@ -240,3 +240,32 @@ test("New Journey and Continue are usable without scrolling at 800×450", async 
   await waitForScreen(page, "gameplay");
   await capture(page, testInfo, "compact-continue");
 });
+
+test("the first landing has distinct named characters and optional conversations", async ({ page }, testInfo) => {
+  const scriptErrors = [];
+  page.on("pageerror", (error) => scriptErrors.push(error.message));
+  page.on("console", (message) => {
+    if (/SCRIPT ERROR|Parse Error|Failed loading resource/i.test(message.text())) scriptErrors.push(message.text());
+  });
+  await page.goto("./", { waitUntil: "domcontentloaded" });
+  await waitForScreen(page, "title");
+  await startNewJourney(page, testInfo);
+  await capture(page, testInfo, "landing-cast-world");
+  const turn = (await snapshot(page)).turn;
+  await page.keyboard.press("f");
+  await waitForScreen(page, "witness");
+  expect((await snapshot(page)).speaker).toBe("npc_kerrit_bale");
+  await capture(page, testInfo, "merchant-portrait");
+  // Use real canvas input at the 1280×720 desktop layout.
+  await page.mouse.click(620, 555);
+  await waitForScreen(page, "landing_cast");
+  await capture(page, testInfo, "landing-cast-menu");
+  await page.mouse.click(620, 215);
+  await waitForScreen(page, "visitor");
+  expect((await snapshot(page)).speaker).toBe("npc_edda_varn");
+  await capture(page, testInfo, "innkeeper-portrait");
+  expect((await snapshot(page)).turn).toBe(turn);
+  await page.keyboard.press("Escape");
+  await waitForScreen(page, "gameplay");
+  expect(scriptErrors).toEqual([]);
+});

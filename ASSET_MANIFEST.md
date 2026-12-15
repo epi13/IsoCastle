@@ -11,6 +11,7 @@ All project-specific visual and audio assets are original to IsoCastle.
 - Manifest: assets/generated/art_manifest.json, containing dimensions, modes, hashes, pivots, directions, and animation coverage
 - Verified output count: 368 PNG assets
 - To rebuild only the twelve environments, crossings, ruin backdrop, and interactive props, run `python3 tools/art_pipeline/generate_art.py --scenery`. Validate the checked-in output with `python3 tools/art_pipeline/validate_art.py`.
+- The 26 named NPCs use hand-authored costume profiles in `tools/art_pipeline/npc_art.py`. Each generates the same clothing, face and role prop in both the eight-direction world sprites and the dialogue portrait. Run `python3 tools/art_pipeline/generate_art.py --npcs` to regenerate only these assets.
 
 ## Hand-authored vector art
 

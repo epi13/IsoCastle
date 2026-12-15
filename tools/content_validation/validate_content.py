@@ -17,6 +17,7 @@ CATALOG_PATHS = {
     "spells": "content/spells/spells.json",
     "enemies": "content/enemies/enemies.json",
     "npcs": "content/actors/npcs.json",
+    "visitors": "content/actors/visitors.json",
     "quests": "content/quests/quests.json",
     "dialogue": "content/dialogue/dialogue.json",
     "lore": "content/dialogue/lore.json",
@@ -116,6 +117,19 @@ class Validator:
         ids = {name: set(index) for name, index in self.index.items()}
         if ids["chapters"] != ids["themes"]:
             self.error("each floor theme requires exactly one chapter")
+        if ids["visitors"] != ids["chapters"]:
+            self.error("each chapter needs a landing visitor roster")
+        met = Counter(chapter.get("witness") for chapter in self.catalogs.get("chapters", []))
+        for landing in self.catalogs.get("visitors", []):
+            visitors = landing.get("visitors", [])
+            if not 1 <= len(visitors) <= 2:
+                self.error(f"{landing['id']} needs one or two visitors")
+            for visitor in visitors:
+                met[visitor.get("npc")] += 1
+                if not visitor.get("line", "").strip():
+                    self.error(f"{landing['id']} has a visitor without dialogue")
+        if set(met) != ids["npcs"] or any(count != 1 for count in met.values()):
+            self.error("every NPC must appear exactly once as a witness or visitor")
         decisions = set()
         for chapter in self.catalogs.get("chapters", []):
             encounters = chapter.get("encounters", [])
