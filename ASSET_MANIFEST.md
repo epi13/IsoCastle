@@ -9,9 +9,10 @@ All project-specific visual and audio assets are original to IsoCastle.
 - Dependencies: Python 3 and Pillow
 - Outputs: title art, portraits, item icons, terrain, prop sheets, actor sheets, enemy sheets, effects, UI ornaments, map symbols, and loading illustrations
 - Manifest: assets/generated/art_manifest.json, containing dimensions, modes, hashes, pivots, directions, and animation coverage
-- Verified output count: 368 PNG assets
+- Verified output count: 370 PNG assets
 - To rebuild only the twelve environments, crossings, ruin backdrop, and interactive props, run `python3 tools/art_pipeline/generate_art.py --scenery`. Validate the checked-in output with `python3 tools/art_pipeline/validate_art.py`.
 - The 26 named NPCs use hand-authored costume profiles in `tools/art_pipeline/npc_art.py`. Each generates the same clothing, face and role prop in both the eight-direction world sprites and the dialogue portrait. Run `python3 tools/art_pipeline/generate_art.py --npcs` to regenerate only these assets.
+- Greywake, Highwater and Crownkeep share the original building and street atlases drawn by `tools/art_pipeline/district_art.py`. Run `python3 tools/art_pipeline/generate_art.py --towns` to regenerate only these assets. Weather and depth cues are painted at runtime by `SceneAtmosphere`.
 
 ## Hand-authored vector art
 

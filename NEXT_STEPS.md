@@ -8,7 +8,7 @@ Release target: [IsoCastle on GitHub Pages](https://epi13.github.io/IsoCastle/),
 4. Exercise optional fullscreen enter/leave and mobile-browser layout on representative hardware; desktop headless Chromium and Firefox coverage passes.
 5. Expand the generic spell resolver into bespoke line, cone, chain, summon, aura, and ground-target selection UX.
 6. Continue hand-authored surface-area and encounter presentation polish for a future 1.0 candidate.
-7. Playtest the Echoes of Greywake routes on Grim and with alternate starting kits. The Journey regression covers the Hearth Blade, all 26 named NPCs and the Archive ending; the Greywake epilogue is not an explorable town.
+7. Playtest the Echoes of Greywake routes on Grim and with alternate starting kits. The Journey regression covers both towns, all 26 named NPCs, twelve depths and the Archive ending at Crownkeep. Revisit the other endings and the optional town errands in longer manual sessions.
 
 Exact resume command:
 
@@ -16,3 +16,5 @@ Exact resume command:
     gh run list --repo epi13/IsoCastle --workflow ci.yml --limit 5
 
 Inspect the Web artifact and production smoke results before changing the release status.
+
+For future performance passes, compare the weather layers and plank, water and ice contacts at both camera zoom limits on low-power hardware. Check Settings → Reduced motion and Reduced flashing separately; neither should alter turns or checkpoints.

@@ -30,6 +30,9 @@ func reset() -> void:
 
 func new_game(character: Dictionary, seed_value: int, difficulty_value: String) -> void:
 	reset()
+	# Only new games start in town. Older runs may also say "greywake"
+	# without a district marker: preserve their existing dungeon landing.
+	state.world["district"] = "greywake"
 	state.player = character.duplicate(true)
 	state.seed = seed_value
 	state.difficulty = difficulty_value

@@ -10,3 +10,9 @@ Generated sprites combine layered painted polygons, controlled texture noise, ri
 
 The canonical source is tools/art_pipeline/generate_art.py plus content definitions and deterministic seed 130713. ASSET_MANIFEST.md records every output and hash. AI-generated key art, when used, is treated as an authored source reference and committed with its generation prompt and provenance; gameplay sprites remain deterministic.
 
+## Movement and weather
+
+SceneMotion samples only visible render entries. The projected body eases between committed cells, settles into a damped plank response or short ice glide, and throws small ballistic droplets on wet contact. Foot rings track the ground independently of stride height. Residents swapping cells take opposing arcs; fog, teleports and a new level discard stale paths. Up to 24 short-lived contacts are held outside save data.
+
+SceneAtmosphere draws original vector scenery at runtime. Each of the twelve vault themes has a distinct palette and type of airborne detail. The coastal, high-pass and citadel panoramas use different strata, weather and light. Keep surface ornament on visible ground; ambient overlays are screen-space weather, not markers for undiscovered features. Reduced motion freezes environmental time and snaps position changes; reduced flashing holds lamp and shrine intensity steady while retaining movement.
+

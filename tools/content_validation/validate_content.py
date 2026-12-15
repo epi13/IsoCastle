@@ -22,6 +22,7 @@ CATALOG_PATHS = {
     "dialogue": "content/dialogue/dialogue.json",
     "lore": "content/dialogue/lore.json",
     "themes": "content/world/themes.json",
+    "settlements": "content/world/settlements.json",
     "chapters": "content/world/chapters.json",
     "loot": "content/loot/loot_tables.json",
     "localization": "content/localization/en.json",
@@ -73,6 +74,7 @@ class Validator:
             "spells": ("id", "name", "discipline", "mana_cost", "action_cost", "shape", "vfx", "sfx"),
             "enemies": ("id", "name", "stats", "ai_archetype", "territory", "loot_table", "sprite", "animations"),
             "npcs": ("id", "name", "role", "voice", "portrait", "sprite", "schedule"),
+            "settlements": ("id", "name", "bounds", "residents", "start", "exit", "sites"),
             "quests": ("id", "name", "summary", "giver", "stages", "dialogue_root"),
             "dialogue": ("id", "speaker", "text", "choices"),
             "lore": ("id", "title", "body", "location"),
@@ -115,6 +117,17 @@ class Validator:
 
     def check_references(self) -> None:
         ids = {name: set(index) for name, index in self.index.items()}
+        if ids["settlements"] != {"greywake", "highwater", "crownkeep"}:
+            self.error("missing campaign district")
+        for hub in self.catalogs["settlements"]:
+            speakers = set()
+            for resident in hub["residents"]:
+                speaker = resident.get("npc")
+                if speaker not in ids["npcs"] or speaker in speakers:
+                    self.error(f"{hub['id']} invalid or duplicate speaker {speaker}")
+                if not all(resident.get(key) for key in ("name", "pos", "greeting", "returning", "bark")):
+                    self.error(f"{hub['id']} incomplete resident {speaker}")
+                speakers.add(speaker)
         if ids["chapters"] != ids["themes"]:
             self.error("each floor theme requires exactly one chapter")
         if ids["visitors"] != ids["chapters"]:

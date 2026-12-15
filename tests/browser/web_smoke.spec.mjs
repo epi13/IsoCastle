@@ -12,6 +12,44 @@ async function waitForScreen(page, screen) {
   await expect.poll(async () => (await snapshot(page)).screen).toBe(screen);
 }
 
+async function waitForStorage(page) {
+  await expect.poll(async () => {
+    const state = await snapshot(page);
+    return Boolean(state.storage_requested && state.storage_requested === state.storage_committed);
+  }).toBe(true);
+}
+
+async function quickSaveAndFlush(page, bodyId) {
+  const before = (await snapshot(page)).storage_requested || 0;
+  await page.keyboard.press("F8");
+  await expect.poll(async () => (await snapshot(page)).storage_requested || 0).toBe(before + 1);
+  expect((await snapshot(page)).save_ok).toBe(true);
+  await waitForStorage(page);
+  // Assert the last write actually reached IndexedDB before the page is
+  // closed; a prior successful save is not evidence of the latest write.
+  const armor = await page.evaluate(() => new Promise((resolve, reject) => {
+    const dbRequest = indexedDB.open("/userfs");
+    dbRequest.onerror = () => reject(dbRequest.error);
+    dbRequest.onsuccess = () => {
+      const db = dbRequest.result;
+      const tx = db.transaction("FILE_DATA", "readonly");
+      const cursorRequest = tx.objectStore("FILE_DATA").openCursor();
+      tx.oncomplete = () => db.close();
+      cursorRequest.onerror = () => reject(cursorRequest.error);
+      cursorRequest.onsuccess = () => {
+        const cursor = cursorRequest.result;
+        if (!cursor) { reject(new Error("No committed quick save in browser storage")); return; }
+        if (!String(cursor.key).endsWith("/saves/slot_0.json")) { cursor.continue(); return; }
+        try {
+          const save = JSON.parse(new TextDecoder().decode(cursor.value.contents));
+          resolve(save.equipment.body?.id ?? null);
+        } catch (error) { reject(error); }
+      };
+    };
+  }));
+  expect(armor).toBe(bodyId);
+}
+
 async function capture(page, testInfo, name) {
   await page.screenshot({ path: testInfo.outputPath(`${name}.png`) });
 }
@@ -111,6 +149,7 @@ test("Web export supports persistence, remapping, gameplay, and inventory draggi
   await expect.poll(async () => (await snapshot(page)).bindings.search[0].physical_keycode).toBe(KEY_G);
   await returnFromInputEditor(page);
   await expect.poll(async () => Boolean((await snapshot(page)).settings_save_ok)).toBe(true);
+  await waitForStorage(page);
 
   await page.reload({ waitUntil: "domcontentloaded" });
   await waitForScreen(page, "title");
@@ -128,11 +167,8 @@ test("Web export supports persistence, remapping, gameplay, and inventory draggi
   await page.keyboard.press("g");
   await expect.poll(async () => Number((await snapshot(page)).turn)).toBe(turnBeforeSearch + 1);
 
-  await page.keyboard.press("F8");
-  await expect.poll(async () => Boolean((await snapshot(page)).save_ok)).toBe(true);
+  await quickSaveAndFlush(page, null);
   await expect.poll(async () => Boolean((await snapshot(page)).storage_persistent)).toBe(true);
-  // Godot's Web filesystem flush is asynchronous even after force_fs_sync().
-  await page.waitForTimeout(6000);
   await page.reload({ waitUntil: "domcontentloaded" });
   await waitForScreen(page, "title");
   expect(packs).toHaveLength(3);
@@ -147,6 +183,7 @@ test("Web export supports persistence, remapping, gameplay, and inventory draggi
   await page.mouse.click(620, 637);
   await waitForScreen(page, "title");
   await expect.poll(async () => (await snapshot(page)).bindings.search[0].physical_keycode).toBe(KEY_V);
+  await waitForStorage(page);
 
   await page.mouse.click(300, 366);
   await waitForScreen(page, "gameplay");
@@ -178,9 +215,7 @@ test("Web export supports persistence, remapping, gameplay, and inventory draggi
   await page.mouse.click(100, 100, { button: "right" });
   await expect.poll(async () => (await snapshot(page)).screen).toBe("gameplay");
 
-  await page.keyboard.press("F8");
-  await expect.poll(async () => Boolean((await snapshot(page)).save_ok)).toBe(true);
-  await page.waitForTimeout(6000);
+  await quickSaveAndFlush(page, "armor_wool_undertunic");
   await page.reload({ waitUntil: "domcontentloaded" });
   await waitForScreen(page, "title");
   expect(packs).toHaveLength(4);
@@ -230,14 +265,17 @@ test("New Journey and Continue are usable without scrolling at 800×450", async 
   await waitForScreen(page, "title");
   await capture(page, testInfo, "compact-title");
   await startNewJourney(page, testInfo, scale);
-  await page.keyboard.press("F8");
-  await expect.poll(async () => (await snapshot(page)).save_ok).toBe(true);
-  await page.waitForTimeout(6000);
+  await expect.poll(async () => (await snapshot(page)).district).toBe("greywake");
+  await page.keyboard.press("d");
+  await expect.poll(async () => (await snapshot(page)).district_position).toEqual([15, 12]);
+  await quickSaveAndFlush(page, null);
   await page.reload({ waitUntil: "domcontentloaded" });
   await waitForScreen(page, "title");
   expect((await snapshot(page)).has_save).toBe(true);
   await page.mouse.click(300 * scale, 366 * scale);
   await waitForScreen(page, "gameplay");
+  expect((await snapshot(page)).district).toBe("greywake");
+  expect((await snapshot(page)).district_position).toEqual([15, 12]);
   await capture(page, testInfo, "compact-continue");
 });
 
@@ -250,6 +288,26 @@ test("the first landing has distinct named characters and optional conversations
   await page.goto("./", { waitUntil: "domcontentloaded" });
   await waitForScreen(page, "title");
   await startNewJourney(page, testInfo);
+  await expect.poll(async () => (await snapshot(page)).district).toBe("greywake");
+  await capture(page, testInfo, "greywake-harbour");
+  await page.keyboard.press("f");
+  await waitForScreen(page, "resident");
+  expect((await snapshot(page)).speaker).toBe("npc_edda_varn");
+  await capture(page, testInfo, "greywake-inn");
+  await page.keyboard.press("Escape");
+  await waitForScreen(page, "gameplay");
+  await page.keyboard.press("m");
+  await waitForScreen(page, "chart");
+  await capture(page, testInfo, "greywake-chart");
+  await page.keyboard.press("Escape");
+  await waitForScreen(page, "gameplay");
+  for (let x = 15; x <= 18; ++x) {
+    await page.keyboard.press("d");
+    await expect.poll(async () => (await snapshot(page)).district_position).toEqual([x, 12]);
+  }
+  await page.keyboard.press("f");
+  await expect.poll(async () => (await snapshot(page)).district).toBe("");
+  expect((await snapshot(page)).floor).toBe(1);
   await capture(page, testInfo, "landing-cast-world");
   const turn = (await snapshot(page)).turn;
   await page.keyboard.press("f");

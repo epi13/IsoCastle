@@ -87,8 +87,7 @@ func delete_slot(slot: int) -> void:
 func _sync_web_filesystem() -> void:
 	if not OS.has_feature("web"):
 		return
-	WebBridge.set_value("storage_persistent", OS.is_userfs_persistent())
-	JavaScriptBridge.force_fs_sync()
+	WebBridge.request_storage_flush()
 
 
 func _read_and_migrate(path: String) -> Dictionary:

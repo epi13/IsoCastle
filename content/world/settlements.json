@@ -1,0 +1,365 @@
+[
+  {
+    "id": "greywake",
+    "name": "Greywake",
+    "subtitle": "Harbour Quarter",
+    "theme": 0,
+    "next": 0,
+    "welcome": "The watch lamps are lit. Edda is waiting by the inn. Cross the little bridge to reach Mosswake Barrows.",
+    "exit_name": "Mosswake",
+    "start": [14, 12],
+    "exit": [18, 12],
+    "bounds": [8, 6, 21, 17],
+    "water": [
+      [16, 6, 16, 17],
+      [8, 17, 21, 17],
+      [20, 6, 21, 8]
+    ],
+    "bridges": [
+      [16, 8],
+      [16, 12],
+      [16, 16],
+      [14, 17],
+      [15, 17],
+      [17, 17]
+    ],
+    "roads": [
+      [9, 12, 19, 12],
+      [14, 7, 14, 16],
+      [11, 14, 20, 14],
+      [12, 8, 19, 8],
+      [10, 13, 10, 16],
+      [18, 9, 18, 16]
+    ],
+    "sites": [
+      ["inn", 11, 10],
+      ["forge", 9, 14],
+      ["shop", 14, 7],
+      ["cottage", 19, 10],
+      ["cottage", 20, 15],
+      ["market", 13, 9],
+      ["produce", 15, 10],
+      ["well", 12, 15],
+      ["boat", 15, 17],
+      ["lamp", 12, 12],
+      ["lamp", 18, 8],
+      ["lamp", 17, 13],
+      ["lamp", 12, 7],
+      ["lamp", 11, 16],
+      ["lamp", 10, 12],
+      ["pine", 8, 7],
+      ["pine", 9, 8],
+      ["pine", 9, 11],
+      ["oak", 10, 16],
+      ["oak", 8, 10],
+      ["oak", 17, 7],
+      ["oak", 20, 12],
+      ["cart", 13, 14],
+      ["crates", 15, 16],
+      ["crates", 19, 13],
+      ["barrels", 15, 9],
+      ["barrels", 8, 12],
+      ["pennant", 19, 12]
+    ],
+    "residents": [
+      {
+        "npc": "npc_edda_varn",
+        "pos": [13, 12],
+        "service": "supper",
+        "name": "Inn",
+        "greeting": "Your aunt left her chair tucked under the table. Never did that before a long trip. Here, the boy at the quay will want his supper before he rows.",
+        "returning": "Kerrit took a steaming bowl down to the barrows for you. If it gets there full, I owe him an apology.",
+        "bark": "Soup’s still hot."
+      },
+      {
+        "npc": "npc_kerrit_bale",
+        "pos": [14, 10],
+        "service": "trade",
+        "name": "Market",
+        "greeting": "Found a brass thing under Maelin’s workbench. I’ll take it down by the back stairs. You go by the bridge. Need supplies before I pack?",
+        "returning": "No credit until I’ve stopped hearing my own till ring from under the floorboards.",
+        "bark": "Going below?"
+      },
+      {
+        "npc": "npc_bran_oc",
+        "pos": [11, 14],
+        "service": "lining",
+        "name": "Smithy",
+        "greeting": "Wool lining under the straps. A stitch now saves a bruise later. Twelve silver, and I’ll fit it to whatever you wear.",
+        "returning": "That iron rang once when you came through town. I’m keeping a file on it. Not the paper kind.",
+        "bark": "Mind the sparks."
+      },
+      {
+        "npc": "npc_tovi_reed",
+        "pos": [14, 16],
+        "route": [
+          [15, 15],
+          [15, 13],
+          [14, 14],
+          [14, 16]
+        ],
+        "service": "carry",
+        "name": "Courier",
+        "greeting": "My next letter’s bound for Highwater, but the chain lift went silent at supper. Someone has to cross the undercroft. Know anyone going that way?",
+        "returning": "Mara makes the charts in Highwater. Tell her the new lamp was my idea. You can leave out how I paid for it.",
+        "bark": "Highwater post!"
+      },
+      {
+        "npc": "npc_hollan_grey",
+        "pos": [18, 14],
+        "route": [
+          [17, 15],
+          [18, 16],
+          [18, 14]
+        ],
+        "name": "Harbour",
+        "greeting": "We counted every iron mooring in town. One kept singing after the others went quiet. I tied blue wool round it, just to see whether anyone would ask.",
+        "returning": "Take the east bridge to the gold stair. The fog won’t follow you into the tombs.",
+        "bark": "Mind the tide."
+      },
+      {
+        "npc": "npc_jori_tern",
+        "pos": [17, 8],
+        "route": [
+          [17, 10],
+          [17, 11],
+          [17, 8]
+        ],
+        "name": "Scout",
+        "greeting": "Follow the gold markers on your chart. Mosswake’s oldest burial ground lies beyond the eastern pier. Don’t mistake a dry boot for a safe path.",
+        "returning": "Green on the chart means people. Greywake would be a lot lonelier without them.",
+        "bark": "Quiet on the path."
+      }
+    ]
+  },
+  {
+    "id": "highwater",
+    "name": "Highwater",
+    "subtitle": "Upper Lift",
+    "theme": 3,
+    "next": 6,
+    "welcome": "Six depths behind you. Fresh snow on the market roofs. The lift to the Halls of Lent Voices leaves from the north terrace.",
+    "exit_name": "Chain lift",
+    "start": [14, 13],
+    "exit": [14, 8],
+    "bounds": [7, 6, 21, 17],
+    "water": [
+      [7, 10, 21, 10],
+      [7, 11, 21, 11],
+      [7, 12, 9, 17],
+      [20, 14, 21, 17]
+    ],
+    "bridges": [
+      [14, 10],
+      [14, 11],
+      [18, 10],
+      [18, 11],
+      [10, 10],
+      [10, 11]
+    ],
+    "roads": [
+      [10, 13, 20, 13],
+      [14, 7, 14, 16],
+      [10, 9, 19, 9],
+      [11, 15, 17, 15],
+      [18, 8, 18, 15]
+    ],
+    "sites": [
+      ["lodge", 11, 7],
+      ["lodge", 17, 7],
+      ["tower", 8, 8],
+      ["tower", 20, 8],
+      ["lodge", 11, 13],
+      ["shop", 18, 15],
+      ["market", 16, 12],
+      ["well", 15, 15],
+      ["lamp", 13, 12],
+      ["lamp", 15, 12],
+      ["lamp", 13, 6],
+      ["lamp", 15, 6],
+      ["lamp", 19, 12],
+      ["lamp", 10, 15],
+      ["lamp", 15, 7],
+      ["pine", 13, 7],
+      ["pine", 19, 10],
+      ["pine", 20, 11],
+      ["pine", 10, 16],
+      ["pine", 16, 16],
+      ["pine", 21, 12],
+      ["pine", 13, 17],
+      ["pine", 10, 17],
+      ["pine", 7, 7],
+      ["pine", 16, 17],
+      ["barrels", 7, 6],
+      ["cart", 12, 17],
+      ["crates", 19, 13],
+      ["pennant", 14, 7]
+    ],
+    "residents": [
+      {
+        "npc": "npc_mara_quill",
+        "pos": [13, 13],
+        "name": "Chart house",
+        "service": "post",
+        "greeting": "I need the mark on a note from the lower harbour. It tells me how high to hang the lamps when a snowcloud hides the bridge.",
+        "returning": "The star rooms turn. A compass won’t help. Keep the names of the people you promised to come back for.",
+        "bark": "News from below?"
+      },
+      {
+        "npc": "npc_ylsa_fen",
+        "pos": [15, 14],
+        "name": "Infirmary",
+        "service": "rest",
+        "greeting": "You’ve still got workshop soot on your eyelashes. Take my bed awhile; I’m out to check on the night crew.",
+        "returning": "I’m saving the last blanket for my next patient. Keep warm.",
+        "bark": "Beds by the fire."
+      },
+      {
+        "npc": "npc_ada_clasp",
+        "pos": [16, 13],
+        "name": "Lockwright",
+        "service": "trade",
+        "greeting": "Comes a time when a person has bought every honest lock on the shelf. That’s when I lay out the useful things.",
+        "returning": "Listen for the glassworkers on the far side of the lift. I told them you were coming.",
+        "bark": "Lift’s ready."
+      },
+      {
+        "npc": "npc_torren_vale",
+        "pos": [17, 9],
+        "route": [
+          [18, 12],
+          [18, 9],
+          [17, 9]
+        ],
+        "name": "Guide",
+        "greeting": "I cut the path to the lift each morning. Tonight the snow kept falling up through the slats. Mind where you put your feet.",
+        "returning": "From here the road runs through six more depths to Crownkeep. Beyond the last stair, find the two watch fires.",
+        "bark": "Rime on the cables."
+      },
+      {
+        "npc": "npc_iven_snow",
+        "pos": [12, 9],
+        "route": [
+          [11, 9],
+          [10, 9],
+          [12, 9]
+        ],
+        "name": "Traveller",
+        "greeting": "The innkeeper told me never to drink the water at Highwater. I thought that was a joke, till I watched a fish swim through the air above the bridge.",
+        "returning": "If I make the far side by noon, I owe myself a second breakfast.",
+        "bark": "Cold enough?"
+      },
+      {
+        "npc": "npc_pell_under",
+        "pos": [11, 15],
+        "route": [
+          [11, 16],
+          [13, 16],
+          [11, 15]
+        ],
+        "name": "Lift crew",
+        "greeting": "That other footstep you hear? Don’t pay it a wage. The chain remembers everyone it’s lifted.",
+        "returning": "When the last cage runs up the track, there’s always a single empty chair.",
+        "bark": "Last cage north."
+      }
+    ]
+  },
+  {
+    "id": "crownkeep",
+    "name": "Crownkeep Castle",
+    "subtitle": "The answering court",
+    "theme": 10,
+    "next": 12,
+    "welcome": "Two watch fires flank the bell tower. Kindle both, then cross the causeway to choose the fate of the Choir.",
+    "exit_name": "Great Bell",
+    "start": [14, 14],
+    "exit": [14, 8],
+    "bounds": [7, 4, 21, 17],
+    "water": [
+      [7, 9, 21, 10],
+      [7, 11, 8, 17],
+      [20, 11, 21, 17]
+    ],
+    "bridges": [
+      [14, 9],
+      [14, 10]
+    ],
+    "roads": [
+      [9, 12, 19, 12],
+      [14, 8, 14, 16],
+      [10, 11, 10, 14],
+      [18, 11, 18, 14],
+      [11, 8, 17, 8]
+    ],
+    "sites": [
+      ["gate", 14, 6],
+      ["tower", 10, 6],
+      ["tower", 18, 6],
+      ["tower", 8, 12],
+      ["tower", 20, 12],
+      ["tower", 11, 16],
+      ["tower", 17, 16],
+      ["pennant", 12, 8],
+      ["pennant", 16, 8],
+      ["obelisk", 10, 11],
+      ["obelisk", 18, 11],
+      ["lamp", 13, 11],
+      ["lamp", 15, 11],
+      ["lamp", 13, 15],
+      ["lamp", 15, 15],
+      ["bell", 14, 7],
+      ["pine", 7, 7],
+      ["pine", 20, 5],
+      ["pine", 13, 16],
+      ["pine", 15, 16]
+    ],
+    "residents": [
+      {
+        "npc": "npc_cera_wind",
+        "pos": [13, 14],
+        "name": "The exiled guard",
+        "greeting": "The right to ring this bell was never the king’s. Wake the western fire for the people below. Wake the eastern for the lives inside the stone. The gate will let you through.",
+        "returning": "I’ve guarded this courtyard a long time. Go on. I’ll stay till the last voice gets out.",
+        "bark": "Two fires first."
+      },
+      {
+        "npc": "npc_little_ash",
+        "pos": [11, 12],
+        "name": "The Choir",
+        "greeting": "If I wake them all, the singing stops. Will you still know it’s us?",
+        "returning": "You smell of rain from somewhere with a roof.",
+        "bark": "Still here."
+      },
+      {
+        "npc": "npc_maelin_vey",
+        "pos": [17, 12],
+        "name": "Your aunt",
+        "greeting": "I took the teeth off the key. It won’t turn by itself. Whatever you decide up there, I want it to be because you chose it.",
+        "returning": "When I said we’d go home, I meant you and me. If I can.",
+        "bark": "One last turn."
+      },
+      {
+        "npc": "npc_the_tallyman",
+        "pos": [15, 8],
+        "name": "Custodian",
+        "greeting": "I have drawn three columns and left the totals blank. Stand on the gold seal in the gateway and speak your answer.",
+        "returning": "This will be the last entry in this hand.",
+        "bark": "Choose freely."
+      }
+    ],
+    "fires": [
+      {
+        "id": "west",
+        "pos": [10, 12],
+        "name": "Harbour fire",
+        "line": "The western fire takes. A light answers from a kitchen window in Greywake."
+      },
+      {
+        "id": "east",
+        "pos": [18, 12],
+        "name": "Choir fire",
+        "line": "The eastern fire catches blue. Every voice in the mountain draws one breath."
+      }
+    ]
+  }
+]

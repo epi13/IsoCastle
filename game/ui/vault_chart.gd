@@ -13,6 +13,7 @@ var host: Vector2i
 var host_marked: bool
 var surveyed: bool
 var threats: Array[Vector2i] = []
+var people: Array[Vector2i] = []
 var route: Array[Vector2i] = []
 
 
@@ -69,7 +70,13 @@ func _draw() -> void:
 				draw_rect(Rect2(point - Vector2(3, 3), Vector2(6, 6)), PARCHMENT)
 	for position in threats:
 		draw_circle(_project(position), 4, Color("#fa7761"))
-	draw_circle(_project(host), 4, Color("#98da8f"))
+	if people.is_empty():
+		draw_circle(_project(host), 4, Color("#98da8f"))
+	for index in people.size():
+		var mark := _project(people[index])
+		draw_circle(mark, 10, INK)
+		draw_circle(mark, 8, Color("#98da8f"))
+		draw_string(ThemeDB.fallback_font, mark + Vector2(-4, 4), str(index + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, INK)
 	var exit := _project(level.exit)
 	for i in range(-1, 2):
 		draw_line(exit + Vector2(-6, i * 4), exit + Vector2(6, i * 4), PARCHMENT, 2.5)

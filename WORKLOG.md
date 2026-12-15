@@ -1,5 +1,16 @@
 # Worklog
 
+## 2026-12-15 · From Greywake to Crownkeep
+
+- A new expedition begins in a walkable harbor with shops, a smithy, resident routines and an optional letter for Highwater. After six depths, take a break at Highwater's lift district. After the twelfth, explore Crownkeep and light two watch fires to reach the Bell and the existing three endings.
+- Combined original streets, roofs, and district-specific skies, rain, snow and cinders with visual step interpolation, water contacts, ice slides and bridge flex. Reduced motion and Reduced particles apply across town and dungeon rendering; the town districts and six-depth interlude are scripted, while dungeon layouts and turns remain deterministic.
+- `./tools/build/export_web.sh` completed 1,385 isolated checks, interaction smoke, a 542-turn Journey through all three districts and twelve depths, district checkpoint round trips, and the Archive ending. The separate first-town Firefox compatibility run swapped the build beneath one origin: an older depth-one save resumed with Kerrit, while a new save restored the exact tile in Greywake and proceeded into Mosswake.
+
+## 2026-12-15 · Weather, horizons and grounded movement
+
+- Added runtime scene drawing and projected foot trajectories without modifying turn decisions or save data. `./tools/build/export_web.sh` ran the isolated unit, smoke, campaign and Web export checks. An early local editor invocation warned about ObjectDB snapshots when temporary XDG paths contained `..`; normalized absolute temporary paths produced a clean rerun.
+- `npm run test:web:firefox` exercised the Pages-style Web entry point, inventory, saves and landing interaction. Separate fresh Firefox profiles compared the same idle-world crop with and without Settings → Reduced motion. Frame hashes changed only for the normal profile, and four movement inputs consumed exactly four turns in both.
+
 ## 2026-12-15 · The faces of Greywake
 
 - Replaced the named NPC recolors with 26 original character designs. Clothing, scale, headwear and tools identify characters both on the floor and in conversation.
