@@ -1,5 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
+const baseURL = process.env.ISOCASTLE_BASE_URL || "http://127.0.0.1:8073/IsoCastle/";
+
 export default defineConfig({
   testDir: "./tests/browser",
   timeout: 120_000,
@@ -9,16 +11,16 @@ export default defineConfig({
   reporter: [["line"]],
   outputDir: "artifacts/browser/test-results",
   use: {
-    baseURL: "http://127.0.0.1:8060",
+    baseURL,
     viewport: { width: 1280, height: 720 },
     screenshot: "only-on-failure",
     trace: "retain-on-failure",
     video: "off",
   },
-  webServer: {
-    command: "./tools/build/serve_web.sh 8060",
-    url: "http://127.0.0.1:8060/index.html",
-    reuseExistingServer: true,
+  webServer: process.env.ISOCASTLE_BASE_URL ? undefined : {
+    command: "python3 tools/build/web_server.py --root builds/web --port 8073 --base-path /IsoCastle/",
+    url: baseURL,
+    reuseExistingServer: false,
     timeout: 30_000,
   },
   projects: [

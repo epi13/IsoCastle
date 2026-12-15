@@ -71,7 +71,7 @@ test("Web export supports persistence, remapping, gameplay, and inventory draggi
     if (response.url().endsWith(".pck")) assetResponses.pck = { status: response.status(), type: response.headers()["content-type"] };
   });
 
-  const response = await page.goto("/index.html", { waitUntil: "domcontentloaded" });
+  const response = await page.goto("./", { waitUntil: "domcontentloaded" });
   expect(response?.status()).toBe(200);
   await waitForScreen(page, "title");
   await expect(page.locator("canvas")).toHaveCount(1);
@@ -146,9 +146,11 @@ test("Web export supports persistence, remapping, gameplay, and inventory draggi
   expect(inventoryBefore.inventory).toContain("armor_wool_undertunic:1");
   expect(inventoryBefore.equipment.body).toBeUndefined();
 
-  await page.mouse.move(194, 267);
+  // The compact inventory layout has a two-column equipment grid.
+  // Drag from the center of carried slot 1 to the Body slot in row 3.
+  await page.mouse.move(223, 216);
   await page.mouse.down();
-  await page.mouse.move(653, 449, { steps: 18 });
+  await page.mouse.move(682, 377, { steps: 18 });
   await capture(page, testInfo, "inventory-drag-and-drop");
   await page.mouse.up();
   await expect.poll(async () => (await snapshot(page)).equipment.body).toBe("armor_wool_undertunic");
