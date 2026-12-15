@@ -1,5 +1,11 @@
 # Worklog
 
+## 2026-12-15 · The faces of Greywake
+
+- Replaced the named NPC recolors with 26 original character designs. Clothing, scale, headwear and tools identify characters both on the floor and in conversation.
+- Placed all 14 supporting characters on the twelve landings and added optional dialogue rooted in each chapter. The witness still controls the original route hint; visitors do not block movement, change the clock, or modify saved campaign state.
+- Regenerated with `python3 tools/art_pipeline/generate_art.py --npcs`. The isolated `./tools/build/export_web.sh` validates the reachable cast, the ordinary 490-turn Journey, and the save round trip. Browser coverage exercises opening the cast menu and talking to Edda through real canvas input.
+
 ## 2026-12-15 · Browser release integration
 
 - Integrates the campaign, original seeded scenery and actor-atlas fixes with a compact title layout, Web loading screen, and manual GitHub Pages gate. Ordinary pushes and PRs run validation without publishing; manual `ci.yml` runs from `main` deploy the tested archive.

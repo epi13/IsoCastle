@@ -1,0 +1,118 @@
+[
+  {
+    "id": "theme_mosswake_barrows",
+    "visitors": [
+      {
+        "npc": "npc_edda_varn",
+        "line": "Kerrit said he'd take you supper. If he claims he delivered it, ask him to show you the bowl."
+      },
+      {
+        "npc": "npc_tovi_reed",
+        "line": "I carried a letter to the bottom step. I carried the same letter back. Somebody had written ‘Received’ on the inside."
+      }
+    ]
+  },
+  {
+    "id": "theme_sundered_delvings",
+    "visitors": [
+      {
+        "npc": "npc_bran_oc",
+        "line": "I brought a soft hammer. You can tell which beams are sound by the way they answer. Best not to hit the ones that answer in words."
+      }
+    ]
+  },
+  {
+    "id": "theme_drowned_footings",
+    "visitors": [
+      {
+        "npc": "npc_hollan_grey",
+        "line": "That knot is for tying up on a falling tide. It has worked everywhere but here. The water is making up its mind."
+      },
+      {
+        "npc": "npc_old_kest",
+        "line": "People say I ferried the dead. No, I ferried people who didn't know what day it was. The dead pay better."
+      }
+    ]
+  },
+  {
+    "id": "theme_lorn_ice_vaults",
+    "visitors": [
+      {
+        "npc": "npc_ylsa_fen",
+        "line": "Put the bitter leaves under your tongue. If you can still taste them, you haven't gone as numb as you think."
+      }
+    ]
+  },
+  {
+    "id": "theme_root_caught_cloister",
+    "visitors": [
+      {
+        "npc": "npc_jori_tern",
+        "line": "Three tracks into the peat. Two out. The third left bootprints all the way up the face of a birch."
+      }
+    ]
+  },
+  {
+    "id": "theme_quiet_workshops",
+    "visitors": [
+      {
+        "npc": "npc_daro_flint",
+        "line": "I can put the Ledger's seal on your warning. It will arrive faster that way, though it won't necessarily arrive unchanged."
+      }
+    ]
+  },
+  {
+    "id": "theme_halls_of_lent_voices",
+    "visitors": [
+      {
+        "npc": "npc_venn_soot",
+        "line": "Your aunt always asked for the burnt side of the loaf. I brought a heel. It seemed more use than another note through the door."
+      }
+    ]
+  },
+  {
+    "id": "theme_bluecap_hollows",
+    "visitors": [
+      {
+        "npc": "npc_rusk_candle",
+        "line": "They keep asking me to put names on the empty graves. An empty grave can wait. We owe the living that much."
+      }
+    ]
+  },
+  {
+    "id": "theme_ember_underdeep",
+    "visitors": [
+      {
+        "npc": "npc_mara_quill",
+        "line": "I inked that bridge twice. It's closer to the chasm's edge in the afternoon. If you borrow the map, mark the hour."
+      }
+    ]
+  },
+  {
+    "id": "theme_star_wheel_rooms",
+    "visitors": [
+      {
+        "npc": "npc_iven_snow",
+        "line": "The choir sang about a road I swore I'd made up. Now I wonder who told me the story in the first place."
+      }
+    ]
+  },
+  {
+    "id": "theme_wind_carved_crown",
+    "visitors": [
+      {
+        "npc": "npc_torren_vale",
+        "line": "I roped the lower stairs. The upper stones looked dry. They were covered in ice so clear I could read the tool marks underneath."
+      }
+    ]
+  },
+  {
+    "id": "theme_the_unhoused_choir",
+    "visitors": [
+      {
+        "npc": "npc_brother_olt",
+        "line": "Here is what they left out of my history. A bell has a mouth but it cannot choose who pulls the rope."
+      }
+    ]
+  }
+]

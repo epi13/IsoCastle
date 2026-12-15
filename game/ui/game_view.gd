@@ -34,6 +34,7 @@ var floor_texture: Texture2D
 var wall_texture: Texture2D
 var effect_state: Dictionary = {}
 var npc: Dictionary = {}
+var landing_visitors: Array[Dictionary] = []
 var debug_enabled := false
 var inventory_drag_active := false
 var inventory_slot_controls: Array[InventorySlot] = []
@@ -361,6 +362,7 @@ func _enter_depth(new_depth: int, resuming: bool = false) -> void:
 		"sprite": npc_definition.sprite, "portrait": npc_definition.portrait,
 		"activity": _scheduled_activity(npc_definition)
 	}
+	_place_landing_visitors(npc_position)
 	var checkpoint: Dictionary = GameSession.state.world.get("checkpoint", {})
 	var restored := FloorCheckpoint.restore(checkpoint, level, player, enemies, discovered)
 	if restored:
@@ -715,6 +717,10 @@ func _interact() -> void:
 		else:
 			_enter_depth(depth + 1)
 		return
+	for visitor in landing_visitors:
+		if visitor.has("position") and visitor.position == player.position:
+			_show_visitor(visitor)
+			return
 	if not npc.is_empty() and npc.position.distance_squared_to(player.position) <= 2:
 		_show_witness()
 		return
@@ -732,6 +738,10 @@ func _interact() -> void:
 		else:
 			nearby.append(object)
 	if nearby.is_empty():
+		for visitor in landing_visitors:
+			if visitor.has("position") and visible_tiles.has(visitor.position) and player.position.distance_squared_to(visitor.position) <= 2:
+				_show_visitor(visitor)
+				return
 		_log("Nothing nearby answers your hand.")
 		return
 	var target := nearby.front() as Dictionary
@@ -1248,9 +1258,41 @@ func _use_item(stack_index: int) -> void:
 	_finish_player_action(1)
 
 
+func _place_landing_visitors(witness_position: Vector2i) -> void:
+	landing_visitors.clear()
+	var roster := ContentDB.get_entry("visitors", chapter.id)
+	var room: Rect2i = level.rooms.front()
+	var origin: Vector2i = level.start
+	var reserved: Dictionary = {origin: true, witness_position: true}
+	for object: Dictionary in level.objects:
+		reserved[object.position] = true
+	var spots: Array[Vector2i] = []
+	# Place to either side of the entrance, not on the player, witness or props.
+	for offset: Vector2i in [Vector2i(2, 0), Vector2i(0, -2), Vector2i(-2, 0),
+			Vector2i(0, 2), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(-1, -1), Vector2i(1, 1)]:
+		var spot := origin + offset
+		if room.has_point(spot) and not reserved.has(spot) and level.tiles[spot.y][spot.x] == "floor" and _enemy_at(spot) < 0:
+			spots.append(spot)
+	for entry: Dictionary in roster.get("visitors", []):
+		var definition := ContentDB.get_entry("npcs", entry.npc)
+		var visitor := {"definition": definition, "line": entry.line}
+		# Conversations remain available through the witness even if a map has
+		# no free place to stand. This never changes paths, RNG or saves.
+		if not spots.is_empty():
+			visitor.position = spots.pop_front()
+			visitor.direction = _direction_name(origin - visitor.position)
+		landing_visitors.append(visitor)
+
+
+func _speaker_header(definition: Dictionary) -> String:
+	return "[img=96x120]%s[/img]\n[color=#e0bd76]%s[/color]\n\n" % [
+		definition.portrait, String(definition.role).capitalize()]
+
+
 func _show_witness() -> void:
 	WebBridge.set_screen("witness")
 	var definition := ContentDB.get_entry("npcs", npc.definition_id)
+	WebBridge.set_value("speaker", npc.definition_id)
 	GameSession.state.flags["met_" + String(npc.definition_id)] = true
 	var carry := ""
 	if depth > 0:
@@ -1258,17 +1300,40 @@ func _show_witness() -> void:
 		var decision := BellChronicle.picked(GameSession.state.flags, prior)
 		if not decision.is_empty():
 			carry = "[color=#e0bd76]%s[/color]\n\n" % decision.carry
-	_show_modal(npc.name, "[img=96x120]%s[/img]\n\n%s%s\n\n[color=#9ed8e3]Route marked on your chart. Look for the cyan ring: %s.[/color]" % [
-		npc.portrait, carry, chapter.opening, chapter.echo])
+	_show_modal(npc.name, _speaker_header(definition) + "%s%s\n\n[color=#9ed8e3]Route marked on your chart. Look for the cyan ring: %s.[/color]" % [
+		carry, chapter.opening, chapter.echo])
 	modal_body.custom_minimum_size.y = 310
 	_add_modal_action(chapter.question, func() -> void:
-		_show_modal(npc.name, "[color=#9ed8e3]%s[/color]\n\n%s" % [chapter.question, chapter.answer])
+		_show_modal(npc.name, _speaker_header(definition) + "[color=#9ed8e3]%s[/color]\n\n%s" % [chapter.question, chapter.answer])
+		modal_body.custom_minimum_size.y = 290
 		_add_modal_action("Back", _show_witness)
 	)
 	_add_modal_action("See the route", _show_map_help)
 	if not definition.services.is_empty():
 		_add_modal_action("Ask about services", func() -> void: _show_merchant(definition))
+	if not landing_visitors.is_empty():
+		_add_modal_action("Talk to others on this landing", _show_landing_cast)
 	_update_hud()
+
+
+func _show_landing_cast() -> void:
+	WebBridge.set_screen("landing_cast")
+	_show_modal("On this landing", "A few voices carry farther than the Bell.")
+	modal_body.custom_minimum_size.y = 90
+	for visitor in landing_visitors:
+		var definition: Dictionary = visitor.definition
+		_add_modal_action("%s  /  %s" % [definition.name, String(definition.role).capitalize()],
+			func() -> void: _show_visitor(visitor))
+	_add_modal_action("Back to %s" % npc.name, _show_witness)
+
+
+func _show_visitor(visitor: Dictionary) -> void:
+	var definition: Dictionary = visitor.definition
+	WebBridge.set_screen("visitor")
+	WebBridge.set_value("speaker", definition.id)
+	_show_modal(definition.name, _speaker_header(definition) + "“%s”" % visitor.line)
+	modal_body.custom_minimum_size.y = 265
+	_add_modal_action("Other voices", _show_landing_cast)
 
 
 func _show_echo() -> void:
@@ -1490,6 +1555,9 @@ func _draw() -> void:
 			renderables.append({"kind": "enemy", "value": enemy, "position": enemy.position, "sort": _sort_key(enemy.position, 2)})
 	if not npc.is_empty() and visible_tiles.has(npc.position):
 		renderables.append({"kind": "npc", "value": npc, "position": npc.position, "sort": _sort_key(npc.position, 2)})
+	for visitor in landing_visitors:
+		if visitor.has("position") and visible_tiles.has(visitor.position):
+			renderables.append({"kind": "visitor", "value": visitor, "position": visitor.position, "sort": _sort_key(visitor.position, 1)})
 	renderables.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a.sort) < float(b.sort))
 	for renderable: Dictionary in renderables:
 		match renderable.kind:
@@ -1509,6 +1577,9 @@ func _draw() -> void:
 			"npc":
 				var npc_value: Dictionary = renderable.value
 				_draw_actor_sprite(grid_to_screen(npc_value.position), npc_value.sprite, NPC_ANIMATIONS, "idle", "s", true, false)
+			"visitor":
+				var visitor: Dictionary = renderable.value
+				_draw_actor_sprite(grid_to_screen(visitor.position), visitor.definition.sprite, NPC_ANIMATIONS, "idle", visitor.direction, true, false)
 	if not effect_state.is_empty():
 		var effect_texture: Texture2D = effect_state.texture
 		var effect_center := grid_to_screen(effect_state.position) - Vector2(0, 42) * camera_model.zoom

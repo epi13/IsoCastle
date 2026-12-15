@@ -42,6 +42,7 @@ func _walk_campaign() -> String:
 		return "Incorrect starter character, difficulty or seed"
 	game._equip_item(0) # Wool undertunic from the standard Hearth Blade kit.
 	var visited := {}
+	var cast_seen := {}
 	for depth in range(12):
 		if game.depth != depth or game.level.is_empty() or visited.has(game.level.theme):
 			return "Missing or repeated floor %d" % depth
@@ -50,6 +51,31 @@ func _walk_campaign() -> String:
 		game._interact()
 		if not game.modal.visible or game.modal_title.text != game.npc.name:
 			return "The landing witness is unreachable on floor %d" % depth
+		cast_seen[game.npc.definition_id] = true
+		if not game.modal_body.text.contains(game.npc.portrait):
+			return "Witness portrait is absent on floor %d" % depth
+		var visitors_button: Button = game.modal_actions.get_children().back()
+		visitors_button.pressed.emit()
+		if game.modal_title.text != "On this landing" or game.landing_visitors.is_empty():
+			return "The landing cast menu is missing on floor %d" % depth
+		var occupied: Array[Vector2i] = [game.level.start, game.npc.position]
+		for index in game.landing_visitors.size():
+			var visitor: Dictionary = game.landing_visitors[index]
+			var definition: Dictionary = visitor.definition
+			var prior_turn: int = session.state.world.turn
+			if not visitor.has("position") or occupied.has(visitor.position):
+				return "No separate walkable position for " + String(definition.id)
+			occupied.append(visitor.position)
+			if not ResourceLoader.exists(definition.sprite) or not ResourceLoader.exists(definition.portrait):
+				return "Missing visitor art for " + String(definition.id)
+			game.modal_actions.get_child(index).pressed.emit()
+			if game.modal_title.text != definition.name or not game.modal_body.text.contains(visitor.line):
+				return "Wrong visitor conversation for " + String(definition.id)
+			if session.state.world.turn != prior_turn:
+				return "Talking to a visitor advanced the game clock"
+			cast_seen[definition.id] = true
+			game.modal_actions.get_child(0).pressed.emit()
+		game.modal_actions.get_children().back().pressed.emit()
 		game._show_map_help()
 		var chart: VaultChart = game.modal_actions.get_node("VaultChart")
 		if chart.route.is_empty() or chart.route.back() != game.level.exit:
@@ -80,6 +106,8 @@ func _walk_campaign() -> String:
 		game._interact()
 	if not game.modal.visible or game.modal_actions.get_child_count() != 3:
 		return "Ending options are missing"
+	if cast_seen.size() != root.get_node("ContentDB").all("npcs").size():
+		return "The full named cast is not reachable in one campaign"
 	game.modal_actions.get_child(1).pressed.emit()
 	var saved: Dictionary = root.get_node("SaveService").load_slot(0)
 	if int(saved.get("seed", 0)) != SEED or not saved.flags.get("campaign_complete", false):

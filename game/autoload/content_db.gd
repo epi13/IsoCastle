@@ -6,6 +6,7 @@ const CATALOGS: Dictionary = {
 	"spells": "res://content/spells/spells.json",
 	"enemies": "res://content/enemies/enemies.json",
 	"npcs": "res://content/actors/npcs.json",
+	"visitors": "res://content/actors/visitors.json",
 	"quests": "res://content/quests/quests.json",
 	"dialogue": "res://content/dialogue/dialogue.json",
 	"lore": "res://content/dialogue/lore.json",
