@@ -180,6 +180,16 @@ func _build_hud() -> void:
 	_add_quick_button("Pause", _show_pause, "ui_cancel")
 
 	modal = PanelContainer.new()
+	# Paint beyond the content box without moving chart or inventory hit targets.
+	var frame := StyleBoxFlat.new()
+	frame.bg_color = Color("#0d1e2d")
+	frame.border_color = Color("#bc985f")
+	frame.set_border_width_all(1)
+	frame.set_corner_radius_all(5)
+	frame.set_content_margin_all(0.0)
+	frame.set_expand_margin_all(18.0)
+	frame.shadow_size = 8
+	modal.add_theme_stylebox_override("panel", frame)
 	modal.visible = false
 	modal.z_index = 100
 	add_child(modal)
