@@ -4,6 +4,8 @@ IsoCastle is an original, single-player isometric fantasy role-playing game buil
 
 The game is inspired by the spirit of classic shareware-era fantasy RPGs, including Castle of the Winds. It uses no code, assets, names, maps, text, audio, or extracted resources from those games.
 
+**[Play IsoCastle in your browser](https://epi13.github.io/IsoCastle/)**. Use a desktop browser with WebGL 2 and a keyboard or mouse. Select **New Journey** to start. In the vaults, **M** opens the chart, **J** the journal, and **F** interacts. Browser saves stay in the browser profile you use to play.
+
 ## Quick start
 
     godot --editor --path .
@@ -30,4 +32,4 @@ Then open `http://127.0.0.1:8060/index.html`; a Web export cannot be tested corr
 
 ## Status
 
-The unchanged `v0.9.0` pre-release milestone is merged to `main`. The post-v0.9 inventory, input-remapping, and supported WebAssembly milestone is developed on `codex/post-v0.9-inventory-input-wasm`. WORKLOG.md records verified progress and NEXT_STEPS.md is the exact continuation point. Native Windows execution is still required before promotion beyond pre-release.
+The **Echoes of Greywake** browser milestone adds twelve themed depths, seeded dungeon layouts, witnesses, discoveries, an exploration chart, and branch-dependent outcomes. It remains a pre-release. [WORKLOG.md](WORKLOG.md) records verification and [NEXT_STEPS.md](NEXT_STEPS.md) tracks what remains.

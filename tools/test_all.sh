@@ -25,6 +25,9 @@ python3 tools/audio_pipeline/validate_audio.py
 test_data="$(mktemp -d /tmp/IsoCastle-tests.XXXXXX)"
 trap 'find "$test_data" -depth -delete' EXIT
 export XDG_DATA_HOME="$test_data"
+export XDG_CONFIG_HOME="$test_data/config"
+export XDG_CACHE_HOME="$test_data/cache"
+mkdir -p "$XDG_CONFIG_HOME" "$XDG_CACHE_HOME"
 test_log="$test_data/check.log"
 # Canaries ensure even direct test scripts ignore a pre-existing player profile.
 profile="$test_data/godot/app_userdata/IsoCastle/saves"

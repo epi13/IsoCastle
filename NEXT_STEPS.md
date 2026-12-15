@@ -1,9 +1,9 @@
 # Next Steps
 
-Release state: `main` contains merged PR #1 and the unchanged `v0.9.0` pre-release record. The inventory, input-remapping, and supported WebAssembly milestone is published on `codex/post-v0.9-inventory-input-wasm`, based on `52bfc323949a762703a7057ef38cc044fbf38e1b`, in draft PR #2. Both initial push and PR workflows passed and the Web ZIP is available as the `IsoCastle-web` workflow artifact.
+Release target: [IsoCastle on GitHub Pages](https://epi13.github.io/IsoCastle/), with a manually dispatched, tested Web export from `main`. The historical `v0.9.0` tag is unchanged. This browser milestone is still pre-release.
 
 1. Perform a native Windows runtime check before promoting beyond pre-release.
-2. Review the feature pull request and its CI Web artifact; do not merge automatically.
+2. Keep Pages deployment manual and verify the live build after every release.
 3. Exercise physical-controller remapping and gamepad navigation on representative desktop hardware; automated serialization/controller-event coverage passes, but no physical controller was connected during this run.
 4. Exercise optional fullscreen enter/leave and mobile-browser layout on representative hardware; desktop headless Chromium and Firefox coverage passes.
 5. Expand the generic spell resolver into bespoke line, cone, chain, summon, aura, and ground-target selection UX.
@@ -12,6 +12,7 @@ Release state: `main` contains merged PR #1 and the unchanged `v0.9.0` pre-relea
 
 Exact resume command:
 
-    cd /home/epi13/Documents/Projects/IsoCastle && git status --short --branch && gh pr checks 2 && gh pr view 2 --web
+    git status --short --branch
+    gh run list --repo epi13/IsoCastle --workflow ci.yml --limit 5
 
-If CI has already finished, inspect its Web artifact and begin the externally blocked Windows test or the next gameplay milestone. Git HTTPS publication and GitHub CLI authentication were both verified during recovery.
+Inspect the Web artifact and production smoke results before changing the release status.

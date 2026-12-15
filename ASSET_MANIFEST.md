@@ -15,6 +15,7 @@ All project-specific visual and audio assets are original to IsoCastle.
 ## Hand-authored vector art
 
 - assets/ui/greywake.svg: original project-authored SVG of Greywake, shared by the menu and Web loading screen.
+- assets/ui/greywake_wordmark.svg: original project-authored vector lettering for the Greywake title screen.
 
 ## Deterministic audio assets
 
