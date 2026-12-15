@@ -55,6 +55,7 @@ test("Web export supports persistence, remapping, gameplay, and inventory draggi
   const failedRequests = [];
   const assetResponses = { wasm: null, pck: null };
   const packs = [];
+  const successfulEngineAssets = new Set();
 
   page.on("console", (message) => {
     const record = { type: message.type(), text: message.text() };
@@ -66,6 +67,9 @@ test("Web export supports persistence, remapping, gameplay, and inventory draggi
     failedRequests.push({ url: request.url(), failure: request.failure()?.errorText ?? "unknown" });
   });
   page.on("response", (response) => {
+    if (response.ok() && /\/index\.(wasm|pck)$/.test(response.url())) {
+      successfulEngineAssets.add(response.url());
+    }
     if (response.url().endsWith(".wasm")) assetResponses.wasm = { status: response.status(), type: response.headers()["content-type"] };
     if (response.url().endsWith(".pck")) {
       assetResponses.pck = { status: response.status(), type: response.headers()["content-type"] };
@@ -204,12 +208,16 @@ test("Web export supports persistence, remapping, gameplay, and inventory draggi
     }, null, 2));
   await testInfo.attach("browser-diagnostics.json", { path: diagnosticPath, contentType: "application/json" });
   expect(pageErrors).toEqual([]);
-  // Chromium's network observer can report ERR_ABORTED for a consumed PCK
-  // stream on navigation. Require a 200 response and a working game from
-  // that package on every boot; retain all events in the diagnostic report.
+  // Chromium can emit a duplicate cancellation for a consumed engine
+  // stream while reloading. All boots above must reach game screens and
+  // only exact engine URLs with a verified successful response may qualify.
   expect(packs.map(pack => pack.status)).toEqual([200, 200, 200, 200]);
+  const engineAssetUrls = new Set(["./index.pck", "./index.wasm"].map(path =>
+    new URL(path, page.url()).href
+  ));
   const unexpected = failedRequests.filter(({ url, failure }) => !(
-    testInfo.project.name === "chromium" && failure === "net::ERR_ABORTED" && url === packs[0].url
+    testInfo.project.name === "chromium" && failure === "net::ERR_ABORTED" &&
+    engineAssetUrls.has(url) && successfulEngineAssets.has(url)
   ));
   expect(unexpected).toEqual([]);
   expect(fatalConsole).toEqual([]);
