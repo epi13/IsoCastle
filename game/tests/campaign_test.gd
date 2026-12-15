@@ -132,6 +132,29 @@ func _cross_district(id: String) -> bool:
 	game._interact()
 	if not game.modal.visible or game.modal_title.text != game.level.residents[0].definition.name:
 		return false
+	if id == "greywake":
+		game.modal_actions.get_child(0).pressed.emit()
+		if not session.state.flags.get("packed_supper", false):
+			return false
+		game._close_modal()
+		if not _street(Vector2i(14, 14)):
+			return false
+		game._interact()
+		if not game.modal.visible or game.modal_title.text != game.level.residents[3].definition.name:
+			return false
+		game.modal_actions.get_child(0).pressed.emit()
+		if not session.state.flags.get("post_for_mara", false):
+			return false
+	elif id == "highwater":
+		var silver: int = game.player.silver
+		var focus: int = game.player.max_mana
+		game.modal_actions.get_child(0).pressed.emit()
+		if not session.state.flags.get("post_delivered", false) or game.player.silver != silver + 18 or game.player.max_mana != focus + 2:
+			return false
+		game._close_modal()
+		game._interact()
+		if game.modal_actions.get_child_count() != 1 or game.player.silver != silver + 18:
+			return false
 	game._close_modal()
 	game._show_map_help()
 	var map: VaultChart = game.modal_actions.get_node("VaultChart")

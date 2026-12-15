@@ -30,7 +30,7 @@ static func welcome(view: Variant, id: String) -> void:
 	view.place_label.text = "%s  •  %s" % [String(district.name).to_upper(), district.subtitle]
 	view._recalculate_visibility()
 	view._log("[color=#e0bd76]%s[/color]   %s" % [district.name, district.welcome])
-	if id == "highwater" and GameSession.state.flags.get("post_for_mara", false):
+	if id == "highwater" and GameSession.state.flags.get("post_for_mara", false) and not GameSession.state.flags.get("post_delivered", false):
 		view._log("[color=#a8d49d]Mara Quill is beside the lift office. You still have Tovi’s letter.[/color]")
 	WebBridge.set_value("district", id)
 	WebBridge.set_value("floor", int(district.next))
@@ -104,9 +104,11 @@ static func journal(flags: Dictionary) -> String:
 
 
 static func game_log(view: Variant) -> String:
-	var text := journal(GameSession.state.flags)
-	if not text.is_empty() and (GameSession.state.flags.get("post_delivered", false) or int(view.depth) <= 5):
-		return text
+	var flags: Dictionary = GameSession.state.flags
+	if flags.get("post_delivered", false) or view.level.get("settlement", "") == "greywake":
+		return journal(flags)
+	if flags.get("post_for_mara", false) and int(view.depth) <= 5:
+		return journal(flags)
 	return ""
 
 
