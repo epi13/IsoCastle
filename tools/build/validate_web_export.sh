@@ -4,8 +4,14 @@ set -euo pipefail
 project_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 web_dir="$project_root/builds/web"
 
-if [[ ! -s "$web_dir/index.html" ]]; then
-  echo "Missing or empty Web entry point: $web_dir/index.html" >&2
+for required in index.html greywake.svg greywake_wordmark.svg; do
+  if [[ ! -s "$web_dir/$required" ]]; then
+    echo "Missing or empty Web entry file: $web_dir/$required" >&2
+    exit 1
+  fi
+done
+if grep -q '\$GODOT_' "$web_dir/index.html"; then
+  echo "Unexpanded Godot template placeholders in Web export" >&2
   exit 1
 fi
 

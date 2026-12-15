@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>$GODOT_PROJECT_NAME | The Bell Below</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#07131f">
+  <meta name="description" content="A bell rings under the frozen coast. Return to Greywake in this original, turn-based isometric adventure.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%2308182c'/%3E%3Cpath fill='%23f1cf91' d='M5 23l3-4 1-8 5-4V4h4v3l5 4 1 8 3 4zm8 2h6l-3 4z'/%3E%3C/svg%3E">
+  $GODOT_HEAD_INCLUDE
+  <style>
+    html, body, canvas { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #07131f; }
+    canvas { display: block; outline: none; touch-action: none; }
+    #loader { position: fixed; inset: 0; color: #d5edeb; font: 1rem system-ui, sans-serif;
+      background: #07131f url("greywake.svg") center / cover; display: grid; align-items: center; }
+    #panel { text-align: center; width: min(38vw, 40rem); margin: 0 4.5vw; }
+    img { width: 100%; display: block; }
+    #subtitle { text-transform: uppercase; letter-spacing: .32em; font-size: clamp(.75rem, 1.5vw, 1.25rem); }
+    #message { font-size: clamp(.875rem, 1.3vw, 1.125rem); }
+    progress { width: 78%; margin: 3vh 0 1vh; height: .5rem; accent-color: #f1c78b; }
+    button { background: #123b4d; color: #f6dfaa; border: 1px solid #d8a65c; cursor: pointer; padding: .6rem 2rem; font: inherit; }
+    @media (orientation: portrait) {
+      #panel { width: 80vw; margin: auto; }
+      #loader { background-image: linear-gradient(#08162888, #07131fdf), url("greywake.svg"); }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="canvas" tabindex="0" aria-label="IsoCastle game"></canvas>
+  <main id="loader">
+    <div id="panel">
+      <img src="greywake_wordmark.svg" alt="IsoCastle">
+      <p id="subtitle">The Bell Below</p>
+      <progress id="progress" aria-label="Loading game" max="100"></progress>
+      <p id="message" role="status">Loading Greywake…</p>
+      <noscript>Please enable JavaScript to play.</noscript>
+      <button id="retry" hidden>Try again</button>
+    </div>
+  </main>
+  <script src="$GODOT_URL"></script>
+  <script>
+    (async function () {
+      const canvas = document.getElementById("canvas");
+      const meter = document.getElementById("progress");
+      const message = document.getElementById("message");
+      canvas.addEventListener("contextmenu", event => event.preventDefault());
+      try {
+        if (typeof Engine === "undefined") throw new Error("The game engine could not download. Check your connection.");
+        const missing = Engine.getMissingFeatures({ threads: $GODOT_THREADS_ENABLED });
+        if (missing.length) throw new Error("Your browser needs " + missing.join(", ") + " to play.");
+        const engine = new Engine($GODOT_CONFIG);
+        await engine.startGame({
+          canvas,
+          onProgress(loaded, total) {
+            if (total <= 0) return;
+            const percent = Math.min(100, Math.floor(100 * loaded / total));
+            meter.value = percent;
+            message.textContent = percent < 100 ? "Loading Greywake… " + percent + "%" : "Entering Greywake…";
+          }
+        });
+        document.getElementById("loader").remove();
+        canvas.focus();
+      } catch (error) {
+        meter.hidden = true;
+        message.textContent = error.message || String(error);
+        const retry = document.getElementById("retry");
+        retry.hidden = false;
+        retry.addEventListener("click", () => location.reload());
+      }
+    })();
+  </script>
+</body>
+</html>

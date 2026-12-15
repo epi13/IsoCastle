@@ -1,5 +1,7 @@
 # Web Deployment
 
+[Play IsoCastle](https://epi13.github.io/IsoCastle/) in a desktop browser with a keyboard and mouse. Choose **New Journey**, pick a character and select **Begin the Journey**. Use **F8** to save, then return with **Continue** in the same browser profile. Wait a few seconds before closing the tab after saving.
+
 IsoCastle's supported browser build is the official Godot 4.7.1 single-threaded Web export using the GL Compatibility renderer and WebGL 2. It does not require SharedArrayBuffer or cross-origin isolation. The threaded template is not the supported baseline.
 
 ## Build and package
@@ -18,7 +20,7 @@ The single-threaded build does not need COOP/COEP headers. Serve over HTTP(S), n
 
 ## Browser expectations
 
-Automated desktop coverage currently uses Playwright-managed Chromium 149.0.7827.55 and Firefox 151.0 at 1280×720. Both completed title/new-game startup, keyboard and mouse input, remapping, save/settings reload, audio activation, and literal inventory drag-and-drop. Mobile layout and physical gamepad hardware remain best-effort rather than release-gating browser coverage.
+Playwright runs the exported game at `/IsoCastle/`, not just the origin root. The 1280×720 smoke test covers title/new-game startup, keyboard and mouse input, remapping, save/settings reload, audio activation, and inventory drag-and-drop. A separate 800×450 window checks that New Journey, character creation, saving and Continue remain reachable without scrolling. These desktop tests do not certify touch-only gameplay or physical gamepads.
 
 Godot's Web audio context may remain suspended until a click or key press. IsoCastle loads without audio and requests music after intentional interaction; autoplay blocking must not prevent gameplay. Music/effects/master controls, including mute, remain available and persist when browser storage works.
 
@@ -32,7 +34,19 @@ Durability is subject to browser policy. Private/incognito sessions, blocked sto
 
 ## CI and publication
 
-Ordinary CI builds and validates the Web ZIP, runs Chromium, and uploads the ZIP as a workflow artifact. It does not publish GitHub Pages. Any public deployment or Pages workflow requires an intentional separate manual/release trigger and explicit owner authorization.
+Ordinary pushes and pull requests validate the project, export a single-threaded game and run both Chromium tests. They do **not** publish. The owner-approved release path requires GitHub Pages set to **GitHub Actions** in repository settings. From **Actions → IsoCastle validation → Run workflow**, select `main`, or run:
+
+    gh workflow run ci.yml --repo epi13/IsoCastle --ref main
+
+Only a manual run on `main` can deploy. CI extracts the tested archive into a clean directory and uploads just that directory as the Pages artifact. Deployment needs only Pages write and OIDC permissions, and waits for validation. Inspect the deployment URL on the completed workflow.
+
+To check the live deployment rather than a local build, install Playwright and run:
+
+    npm ci
+    npx playwright install chromium
+    ISOCASTLE_BASE_URL=https://epi13.github.io/IsoCastle/ npm run test:web:chromium
+
+The trailing slash matters. Playwright uses disposable browser profiles, not a player's saves. When running Godot validation locally, use `./tools/test_all.sh`: it creates an isolated profile and checks two sentinel slots. Direct headless runs and test scripts also isolate save slots inside the game service.
 
 ## Official references
 
