@@ -4,13 +4,32 @@ const SAVE_VERSION := 4
 const SLOT_COUNT := 5
 const SAVE_DIR := "user://saves"
 
+var _save_dir := SAVE_DIR
+var _test_directory: DirAccess
+
+
+func _init() -> void:
+	# Direct --headless/--script runs must never exercise the player's slots,
+	# even when the developer bypasses tools/test_all.sh. Keep a reference:
+	# Godot removes the temporary directory when this service is freed.
+	var loop := Engine.get_main_loop()
+	var script: Script = loop.get_script() if loop != null else null
+	var is_test := script != null and script.resource_path.begins_with("res://game/tests/")
+	if DisplayServer.get_name() == "headless" or is_test:
+		_test_directory = DirAccess.create_temp("IsoCastle-test-saves")
+		if _test_directory != null:
+			_save_dir = _test_directory.get_current_dir()
+		else:
+			_save_dir = "user://test-profiles/%s/saves" % OS.get_process_id()
+			push_error("Cannot allocate temporary saves. Refusing to use the player profile.")
+
 
 func _ready() -> void:
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(SAVE_DIR))
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(_save_dir))
 
 
 func slot_path(slot: int) -> String:
-	return "%s/slot_%d.json" % [SAVE_DIR, clampi(slot, 0, SLOT_COUNT - 1)]
+	return "%s/slot_%d.json" % [_save_dir, clampi(slot, 0, SLOT_COUNT - 1)]
 
 
 func save_slot(slot: int, state: Dictionary) -> Error:
