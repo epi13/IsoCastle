@@ -44,6 +44,10 @@ func _walk_campaign() -> String:
 	var visited := {}
 	var cast_seen := {}
 	for depth in range(12):
+		if depth in [0, 6]:
+			var district := "greywake" if depth == 0 else "highwater"
+			if not _cross_district(district):
+				return "Could not complete a visit in " + district
 		if game.depth != depth or game.level.is_empty() or visited.has(game.level.theme):
 			return "Missing or repeated floor %d" % depth
 		visited[game.level.theme] = true
@@ -104,6 +108,8 @@ func _walk_campaign() -> String:
 		if not _walk_to(game.level.exit):
 			return "Could not reach the stairs on floor %d (turn %d)" % [depth, session.state.world.turn]
 		game._interact()
+	if not _cross_district("crownkeep"):
+		return "Could not kindle the two castle fires"
 	if not game.modal.visible or game.modal_actions.get_child_count() != 3:
 		return "Ending options are missing"
 	if cast_seen.size() != root.get_node("ContentDB").all("npcs").size():
@@ -118,6 +124,52 @@ func _walk_campaign() -> String:
 		if quest.type == "main" and saved.quests.get(quest.id, {}).get("state") != "complete":
 			return "Unfinished main quest: " + String(quest.id)
 	return ""
+
+
+func _cross_district(id: String) -> bool:
+	if game.level.get("settlement") != id or not game.enemies.is_empty():
+		return false
+	game._interact()
+	if not game.modal.visible or game.modal_title.text != game.level.residents[0].definition.name:
+		return false
+	game._close_modal()
+	game._show_map_help()
+	var map: VaultChart = game.modal_actions.get_node("VaultChart")
+	if map.route.is_empty() or map.people.size() != game.level.residents.size():
+		return false
+	game._close_modal()
+	if id == "crownkeep":
+		# A visit to the Bell alone should not bypass the castle objective.
+		if not _street(game.level.exit):
+			return false
+		game._interact()
+		if not game.modal_title.text.begins_with("Chart"):
+			return false
+		game._close_modal()
+		for fire: Dictionary in game.level.fires:
+			if not _street(fire.position):
+				return false
+			game._interact()
+			if not session.state.flags.get("fire_" + fire.id, false):
+				return false
+	if not _street(game.level.exit):
+		return false
+	game._save()
+	var before := DistrictPlan.capture(game.level)
+	game._load()
+	if game.level.get("settlement") != id or game.player.position != game.level.exit:
+		return false
+	if JSON.stringify(before) != JSON.stringify(DistrictPlan.capture(game.level)):
+		return false
+	game._interact()
+	return true
+
+
+func _street(target: Vector2i) -> bool:
+	var path := GridPathfinder.find_path(game.level.tiles, game.player.position, target)
+	for index in range(1, path.size()):
+		game._try_move(path[index] - game.player.position)
+	return game.player.position == target
 
 
 func _walk_to(target: Vector2i) -> bool:

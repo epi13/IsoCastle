@@ -14,8 +14,9 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 if __package__:
-    from . import npc_art, scenery
+    from . import district_art, npc_art, scenery
 else:
+    import district_art
     import npc_art
     import scenery
 
@@ -362,6 +363,16 @@ def generate_npcs(npcs: list[dict]) -> list[dict]:
     return records
 
 
+def generate_districts() -> list[dict]:
+    records = []
+    save_png(district_art.site_sheet(rng_for("timber")), "assets/environments/districts.png", records,
+             "district_sites", {"frame_width": 320, "frame_height": 352, "pivot": [160, 264],
+                                "sites": district_art.SITES})
+    save_png(district_art.grounds(rng_for("street")), "assets/tiles/streets.png", records,
+             "district_streets", {"frame_width": 96, "frame_height": 48, "pivot": [48, 24]})
+    return records
+
+
 def generate() -> list[dict]:
     manifest: list[dict] = []
     items = read_json("content/items/items.json")
@@ -390,6 +401,7 @@ def generate() -> list[dict]:
         save_png(sheet, f"assets/sprites/player/player_{presentation}.png", manifest, "player_sheet", {"content_id": f"player_{presentation}", **metadata})
         save_png(portrait(f"player_{presentation}"), f"assets/portraits/player_{presentation}.png", manifest, "portrait", {"content_id": f"player_{presentation}", "pivot": [96, 220]})
     manifest.extend(generate_scenery(themes))
+    manifest.extend(generate_districts())
     for index, theme in enumerate(themes):
         save_png(loading_illustration(theme, index), f"assets/environments/loading_{index:02d}.png", manifest, "loading_art", {"content_id": theme["id"], "pivot": [320, 180]})
     for object_id in ["portal", "shrine", "fountain", "fire", "magic", "ice_hazard", "lava_hazard"]:
@@ -432,12 +444,14 @@ def main() -> int:
     parser.add_argument("--check", action="store_true")
     parser.add_argument("--scenery", action="store_true", help="Regenerate only terrain, backdrop and world props")
     parser.add_argument("--npcs", action="store_true", help="Regenerate only NPC sprites and portraits")
+    parser.add_argument("--towns", action="store_true", help="Regenerate the three campaign districts")
     args = parser.parse_args()
     if args.check:
         return check()
-    if args.scenery or args.npcs:
+    if args.scenery or args.npcs or args.towns:
         prior = json.loads((ROOT / "assets/generated/art_manifest.json").read_text(encoding="utf-8"))["assets"]
-        records = (generate_npcs(read_json("content/actors/npcs.json")) if args.npcs
+        records = (generate_districts() if args.towns
+                   else generate_npcs(read_json("content/actors/npcs.json")) if args.npcs
                    else generate_scenery(read_json("content/world/themes.json")))
         updated_paths = {record["path"] for record in records}
         write_manifest([r for r in prior if r["path"] not in updated_paths] + records)

@@ -230,6 +230,9 @@ test("New Journey and Continue are usable without scrolling at 800×450", async 
   await waitForScreen(page, "title");
   await capture(page, testInfo, "compact-title");
   await startNewJourney(page, testInfo, scale);
+  await expect.poll(async () => (await snapshot(page)).district).toBe("greywake");
+  await page.keyboard.press("d");
+  await expect.poll(async () => (await snapshot(page)).district_position).toEqual([15, 12]);
   await page.keyboard.press("F8");
   await expect.poll(async () => (await snapshot(page)).save_ok).toBe(true);
   await page.waitForTimeout(6000);
@@ -238,6 +241,8 @@ test("New Journey and Continue are usable without scrolling at 800×450", async 
   expect((await snapshot(page)).has_save).toBe(true);
   await page.mouse.click(300 * scale, 366 * scale);
   await waitForScreen(page, "gameplay");
+  expect((await snapshot(page)).district).toBe("greywake");
+  expect((await snapshot(page)).district_position).toEqual([15, 12]);
   await capture(page, testInfo, "compact-continue");
 });
 
@@ -250,6 +255,26 @@ test("the first landing has distinct named characters and optional conversations
   await page.goto("./", { waitUntil: "domcontentloaded" });
   await waitForScreen(page, "title");
   await startNewJourney(page, testInfo);
+  await expect.poll(async () => (await snapshot(page)).district).toBe("greywake");
+  await capture(page, testInfo, "greywake-harbour");
+  await page.keyboard.press("f");
+  await waitForScreen(page, "resident");
+  expect((await snapshot(page)).speaker).toBe("npc_edda_varn");
+  await capture(page, testInfo, "greywake-inn");
+  await page.keyboard.press("Escape");
+  await waitForScreen(page, "gameplay");
+  await page.keyboard.press("m");
+  await waitForScreen(page, "chart");
+  await capture(page, testInfo, "greywake-chart");
+  await page.keyboard.press("Escape");
+  await waitForScreen(page, "gameplay");
+  for (let x = 15; x <= 18; ++x) {
+    await page.keyboard.press("d");
+    await expect.poll(async () => (await snapshot(page)).district_position).toEqual([x, 12]);
+  }
+  await page.keyboard.press("f");
+  await expect.poll(async () => (await snapshot(page)).district).toBe("");
+  expect((await snapshot(page)).floor).toBe(1);
   await capture(page, testInfo, "landing-cast-world");
   const turn = (await snapshot(page)).turn;
   await page.keyboard.press("f");

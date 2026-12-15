@@ -70,7 +70,7 @@ func _ready() -> void:
 	_build_hud()
 	resized.connect(_layout_interface)
 	_restore_or_start()
-	_enter_depth(int(GameSession.state.get("world", {}).get("floor", 0)), true)
+	_resume_location()
 	_layout_interface()
 	WebBridge.set_screen("gameplay")
 	WebBridge.set_value("turn", int(GameSession.state.world.turn))
@@ -307,7 +307,18 @@ func _restore_or_start() -> void:
 	_apply_equipment_stats()
 
 
+func _resume_location() -> void:
+	var world: Dictionary = GameSession.state.world
+	var district: String = world.get("district", "")
+	if ContentDB.has_entry("settlements", district):
+		TownLife.welcome(self, district)
+	else:
+		_enter_depth(int(world.get("floor", 0)), true)
+
+
 func _enter_depth(new_depth: int, resuming: bool = false) -> void:
+	GameSession.state.world.erase("district")
+	WebBridge.set_value("district", "")
 	depth = new_depth
 	var themes := ContentDB.all("themes")
 	var theme: Dictionary = themes[depth % themes.size()]
@@ -515,8 +526,10 @@ func _try_move(direction: Vector2i) -> void:
 		_melee_attack(enemy_index)
 		return
 	if not GridPathfinder.is_walkable(level.tiles, target):
-		_log("Stone and old mortar bar the way.")
+		_log("Follow the marked streets or take a bridge." if level.has("settlement") else "Stone and old mortar bar the way.")
 		return
+	if level.has("settlement"):
+		DistrictPlan.pass_resident(level, player.position, target)
 	player_direction = _direction_name(direction)
 	_start_player_animation("walk")
 	player.position = target
@@ -532,7 +545,7 @@ func _try_move(direction: Vector2i) -> void:
 			_log("[color=#e88768]A hidden trap deals %d damage![/color]" % trap_damage)
 			noise = 3
 	if target == level.exit:
-		_log("Gold stair. Press %s to continue." % SettingsService.primary_binding_text("interact"))
+		_log(TownLife.prompt(self) if level.has("settlement") else "Gold stair. Press %s to continue." % SettingsService.primary_binding_text("interact"))
 	else:
 		for site: Dictionary in level.objects:
 			if site.type in ["echo", "landmark"] and not site.opened and site.position.distance_squared_to(target) <= 2:
@@ -641,6 +654,8 @@ func _direction_name(direction: Vector2i) -> String:
 func _finish_player_action(noise: int) -> void:
 	GameSession.state.world.turn = int(GameSession.state.world.turn) + 1
 	WebBridge.set_value("turn", int(GameSession.state.world.turn))
+	if level.has("settlement"):
+		DistrictPlan.advance(level, player.position, int(GameSession.state.world.turn))
 	_run_enemy_turns(noise)
 	_recalculate_visibility()
 	_update_hud()
@@ -696,6 +711,10 @@ func _run_enemy_turns(noise: int) -> void:
 
 
 func _search() -> void:
+	if level.has("settlement"):
+		_log("Street directions: " + TownLife.route_tip(self))
+		_finish_player_action(0)
+		return
 	var found := 0
 	for object: Dictionary in level.objects:
 		if object.position.distance_squared_to(player.position) <= 9 and bool(object.get("hidden", false)):
@@ -712,9 +731,14 @@ func _interact() -> void:
 	if not player.alive:
 		_show_game_over()
 		return
+	if level.has("settlement"):
+		TownLife.interact(self)
+		return
 	if player.position == level.exit:
-		if depth >= 11:
-			_show_ending()
+		if GameSession.state.flags.get("campaign_complete", false):
+			_show_epilogue(GameSession.state.flags.ending)
+		elif depth == 5 or depth == 11:
+			TownLife.welcome(self, "highwater" if depth == 5 else "crownkeep")
 		else:
 			_enter_depth(depth + 1)
 		return
@@ -804,7 +828,7 @@ func _load() -> void:
 	GameSession.restore(loaded)
 	AudioDirector.play_sfx("res://assets/sounds/ui/load.wav")
 	_restore_or_start()
-	_enter_depth(int(loaded.get("world", {}).get("floor", 0)), true)
+	_resume_location()
 	_log("[color=#a8d49d]Journey restored.[/color]")
 
 
@@ -870,6 +894,14 @@ func _nearest_visible_enemy(max_range: int) -> int:
 
 func _recalculate_visibility() -> void:
 	visible_tiles.clear()
+	if level.has("settlement"):
+		# Maps are posted in the square. No dungeon fog of war in the streets.
+		for y in range(int(level.height)):
+			for x in range(int(level.width)):
+				if level.tiles[y][x] != "void":
+					visible_tiles[Vector2i(x, y)] = true
+					discovered[Vector2i(x, y)] = true
+		return
 	for y in range(maxi(0, player.position.y - 8), mini(int(level.height), player.position.y + 9)):
 		for x in range(maxi(0, player.position.x - 8), mini(int(level.width), player.position.x + 9)):
 			var position := Vector2i(x, y)
@@ -894,8 +926,11 @@ func _log(message: String) -> void:
 func _objective() -> String:
 	if GameSession.state.flags.get("campaign_complete", false):
 		return "The Bell has your answer."
+	if level.has("settlement"):
+		return TownLife.route_tip(self)
 	if player.position == level.exit:
-		return "%s: answer the Bell." % SettingsService.primary_binding_text("interact") if depth == 11 else "%s: descend the gold stair." % SettingsService.primary_binding_text("interact")
+		var target := "Crownkeep Castle" if depth == 11 else ("Highwater" if depth == 5 else "descend the gold stair")
+		return "%s: %s." % [SettingsService.primary_binding_text("interact"), target]
 	if not GameSession.state.flags.has("met_" + String(npc.definition_id)):
 		return "%s: ask %s for a route." % [SettingsService.primary_binding_text("interact"), npc.name]
 	if BellChronicle.picked(GameSession.state.flags, chapter).is_empty():
@@ -912,6 +947,19 @@ func _update_hud() -> void:
 		if key.begins_with("echo_"):
 			echoes += 1
 	WebBridge.set_value("echo_count", echoes)
+	if level.has("settlement"):
+		var local_goal := "Wake both fires" if level.settlement == "crownkeep" else "Onward route"
+		if level.settlement == "crownkeep" and DistrictPlan.next_fire(level, GameSession.state.flags, player.position).is_empty():
+			local_goal = "Answer the Bell"
+		hud_label.text = (
+			"[font_size=25][color=#f1e3c4]%s[/color][/font_size]\n[color=#aebcc0]Level %d   •   %d silver[/color]\n\n" +
+			"[color=#e7796b]Health[/color]  %d / %d     [color=#79c8e3]Focus[/color]  %d / %d\n\n" +
+			"[color=#e0bd76][b]%s[/b][/color]\n%s\n%s\n\n[color=#a8d49d]%s[/color]"
+		) % [player.name, int(player.level), int(player.silver), int(player.health), int(player.max_health),
+			int(player.mana), int(player.max_mana), local_goal, _objective(),
+			SettingsService.primary_binding_text("map") + "  •  District map", TownLife.game_log(self)]
+		WebBridge.set_value("district_position", [player.position.x, player.position.y])
+		return
 	hud_label.text = (
 		"[font_size=25][color=#f1e3c4]%s[/color][/font_size]\n[color=#aebcc0]%s • level %d[/color]\n\n" +
 		"[color=#e7796b][b]HEALTH[/b][/color]  %d / %d\n[color=#79c8e3][b]FOCUS[/b][/color]   %d / %d\n" +
@@ -1153,7 +1201,10 @@ func _prepare_spell(spell_id: String) -> void:
 func _show_journal() -> void:
 	WebBridge.set_screen("journal")
 	var lines := PackedStringArray(["[color=#9ed8e3]NOW  •  %s[/color]" % _objective()])
-	for i in range(depth, -1, -1):
+	var post := TownLife.game_log(self)
+	if not post.is_empty():
+		lines.append("[color=#a8d49d]%s[/color]" % post)
+	for i in range(-1 if level.get("settlement", "") == "greywake" else depth, -1, -1):
 		var theme: Dictionary = ContentDB.all("themes")[i]
 		var entry := ContentDB.get_entry("chapters", theme.id)
 		var quest := ContentDB.get_entry("quests", entry.quest)
@@ -1175,6 +1226,9 @@ func _show_journal() -> void:
 
 func _show_map_help() -> void:
 	WebBridge.set_screen("chart")
+	if level.has("settlement"):
+		TownLife.chart(self)
+		return
 	var chart := VaultChart.new()
 	chart.name = "VaultChart"
 	chart.level = level
@@ -1388,8 +1442,13 @@ func _show_merchant(definition: Dictionary) -> void:
 			if int(player.silver) < price:
 				_log("You cannot afford %s." % item.name)
 				return
+			var purchase := InventoryRules.add(GameSession.state.inventory, item.id, 1, item_catalog)
+			if not purchase.ok:
+				_log(purchase.reason)
+				return
 			player.silver = int(player.silver) - price
-			GameSession.state.inventory = InventoryRules.add_item(GameSession.state.inventory, item.id, 1, item_catalog)
+			GameSession.state.inventory = purchase.inventory
+			_update_hud()
 			AudioDirector.play_sfx("res://assets/sounds/ui/coins.wav")
 			_log("Bought %s for %d silver." % [item.name, price])
 			_show_merchant(definition)
@@ -1402,11 +1461,14 @@ func _show_merchant(definition: Dictionary) -> void:
 			_add_modal_action("Sell %s — %d silver" % [owned.name, sell_price], func() -> void:
 				GameSession.state.inventory = InventoryRules.remove_item(GameSession.state.inventory, owned.id, 1)
 				player.silver = int(player.silver) + sell_price
+				_update_hud()
 				AudioDirector.play_sfx("res://assets/sounds/ui/coins.wav")
 				_log("Sold %s for %d silver." % [owned.name, sell_price])
 				_show_merchant(definition)
 			)
 			break
+	if level.has("settlement") and modal_actions.get_child_count() > 0:
+		modal_actions.get_child(0).grab_focus()
 
 
 func _show_pause() -> void:
@@ -1502,6 +1564,8 @@ func _show_epilogue(ending_id: String) -> void:
 		"free": ["THE FREE CHOIR", "The housing breaks. A thousand voices depart into stone, storm, moth, and flame. Magic becomes stranger, but no mind below the mountain is property again."],
 	}
 	var ending: Array = endings[ending_id]
+	if GameSession.state.flags.get("post_delivered", false):
+		ending[1] += " From Highwater to the harbour, a chain of lamps guides the last travellers home."
 	_show_modal(ending[0], "%s\n\n[color=#e0bd76]GREYWAKE   /   After the answer[/color]\n%s\n\nCAMPAIGN COMPLETE\nSeed %d • Turns %d" % [
 		ending[1], BellChronicle.epilogue(GameSession.state, ContentDB.all("chapters")), int(GameSession.state.seed), int(GameSession.state.world.turn)])
 	_add_modal_action("Return to title", func() -> void: return_to_menu.emit())
@@ -1542,7 +1606,13 @@ func _draw() -> void:
 			if tile == "wall":
 				renderables.append({"kind": "wall", "position": position, "sort": _sort_key(position, 0)})
 				continue
-			_draw_ground(position, center, tile, crossings, current)
+			if level.has("settlement") and tile in ["floor", "building"]:
+				var stamp := hash(Vector3i(position.x, position.y, int(level.seed)))
+				TownScape.ground(self, position, center, stamp)
+				if tile == "floor" and visible_tiles.has(position):
+					environment.draw_ground(self, center, tile, stamp, camera_model.zoom)
+			else:
+				_draw_ground(position, center, "water" if tile == "river" else tile, crossings, current)
 			if position == hover_tile and visible_tiles.has(position):
 				var dx := Vector2(TILE_WIDTH * 0.5, 0) * camera_model.zoom
 				var dy := Vector2(0, TILE_HEIGHT * 0.5) * camera_model.zoom
@@ -1562,12 +1632,20 @@ func _draw() -> void:
 	for visitor in landing_visitors:
 		if visitor.has("position") and visible_tiles.has(visitor.position):
 			renderables.append({"kind": "visitor", "value": visitor, "position": visitor.position, "sort": _sort_key(visitor.position, 1)})
+	if level.has("settlement"):
+		TownScape.queue_district(self, renderables)
 	motion.pose_actors(renderables, visible_tiles)
 	motion.draw_contacts(self, camera_model, visible_tiles)
 	renderables.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a.sort) < float(b.sort))
 	for renderable: Dictionary in renderables:
 		_actor_pose = renderable.get("pose", {})
 		match renderable.kind:
+			"building":
+				TownScape.site(self, renderable.value)
+			"resident":
+				var resident: Dictionary = renderable.value
+				var animation := "walk" if Time.get_ticks_msec() - int(resident.animation_started) < 380 else "idle"
+				_draw_actor_sprite(grid_to_screen(resident.position), resident.definition.sprite, NPC_ANIMATIONS, animation, resident.direction, true, false)
 			"wall":
 				_draw_wall(renderable.position)
 			"object":
@@ -1595,6 +1673,8 @@ func _draw() -> void:
 		var effect_size := Vector2(96, 96) * camera_model.zoom
 		draw_circle(effect_center, 42.0 * camera_model.zoom, Color(0.28, 0.72, 0.88, 0.08))
 		draw_texture_rect_region(effect_texture, Rect2(effect_center - effect_size * 0.5, effect_size), Rect2(int(effect_state.frame) * 64, 0, 64, 64))
+	if level.has("settlement") and not screenshot_mode:
+		TownScape.wayfinding(self)
 	if debug_enabled:
 		_draw_developer_overlay(renderables)
 
@@ -1619,7 +1699,7 @@ func _bridge_frame(position: Vector2i) -> int:
 			var sign_x := 1 if direction.x != 0 else -1
 			match level.tiles[adjacent.y][adjacent.x]:
 				"bridge": axis += sign_x * 3
-				"water": axis -= sign_x
+				"water", "river": axis -= sign_x
 	return 6 if axis >= 0 else 7
 
 

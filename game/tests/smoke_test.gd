@@ -63,7 +63,14 @@ func _initialize() -> void:
 		push_error("Character creation did not launch the game view")
 		quit(1)
 		return
-	if game.level.is_empty() or game.enemies.is_empty():
+	if game.level.get("settlement") != "greywake" or not game.enemies.is_empty():
+		push_error("An ordinary journey must begin safely in Greywake")
+		quit(1)
+		return
+	for step in range(4):
+		game._try_move(Vector2i.RIGHT)
+	game._interact()
+	if game.level.is_empty() or game.enemies.is_empty() or game.level.has("settlement"):
 		push_error("Playable world failed to generate")
 		quit(1)
 		return

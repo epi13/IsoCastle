@@ -3073,6 +3073,43 @@
       "width": 256
     },
     {
+      "frame_height": 352,
+      "frame_width": 320,
+      "height": 1760,
+      "id": "assets_environments_districts",
+      "kind": "district_sites",
+      "mode": "RGBA",
+      "path": "res://assets/environments/districts.png",
+      "pivot": [
+        160,
+        264
+      ],
+      "sha256": "a31da3e08f6b8465f58f2f2b85ef3f1fae135834e35b2844da14f523b07d9f4e",
+      "sites": [
+        "inn",
+        "forge",
+        "shop",
+        "cottage",
+        "lodge",
+        "tower",
+        "gate",
+        "market",
+        "produce",
+        "well",
+        "boat",
+        "lamp",
+        "pine",
+        "oak",
+        "cart",
+        "crates",
+        "barrels",
+        "pennant",
+        "obelisk",
+        "bell"
+      ],
+      "width": 1280
+    },
+    {
       "content_id": "theme_mosswake_barrows",
       "height": 360,
       "id": "assets_environments_loading_00",
@@ -129729,6 +129766,21 @@
       "sha256": "8f85d25adc8ad10d41453ba163606b999a1b22cb405d1553e5abd27fd1472d45",
       "variants": 4,
       "width": 576
+    },
+    {
+      "frame_height": 48,
+      "frame_width": 96,
+      "height": 288,
+      "id": "assets_tiles_streets",
+      "kind": "district_streets",
+      "mode": "RGBA",
+      "path": "res://assets/tiles/streets.png",
+      "pivot": [
+        48,
+        24
+      ],
+      "sha256": "e0796eed47d61827aa9196b0378597bf85e0dfb100a5d1ebdb7beb4e6cb50ce9",
+      "width": 384
     },
     {
       "content_id": "theme_sundered_delvings",

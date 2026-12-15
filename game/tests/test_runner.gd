@@ -13,6 +13,7 @@ func _initialize() -> void:
 	_test_scene_motion()
 	_test_pathfinding_and_generation()
 	_test_chapter_routes()
+	_test_districts()
 	_test_combat_and_statuses()
 	_test_turn_engine()
 	_test_inventory_and_equipment()
@@ -215,6 +216,42 @@ func _test_chapter_routes() -> void:
 	stale.player = int(landing.exit.y) * int(landing.width) + int(landing.exit.x)
 	stale.layout += 1
 	expect(not FloorCheckpoint.restore(stale, landing, traveler, actors, seen) and traveler.position == landing.start, "Stale map layouts cannot relocate a character")
+
+
+func _test_districts() -> void:
+	var catalog := root.get_node("ContentDB")
+	var hubs: Array = catalog.all("settlements")
+	expect(hubs.size() == 3, "Two towns plus a castle")
+	for hub: Dictionary in hubs:
+		var level := DistrictPlan.build(hub, 130713, catalog.all("themes")[int(hub.theme)].id, catalog.by_id.npcs)
+		var reachable := GridPathfinder.reachable(level.tiles, level.start)
+		expect(reachable.has(level.exit), "Walkable onward route in " + hub.id)
+		for fire: Dictionary in level.fires:
+			expect(reachable.has(fire.position), "Reach each watch fire")
+		var places := {}
+		for actor: Dictionary in level.residents:
+			expect(reachable.has(actor.position) and not places.has(actor.position), "Unique reachable home for " + actor.definition_id)
+			places[actor.position] = true
+			for point: Array in actor.home.get("route", []):
+				expect(reachable.has(DistrictPlan.point(point)), "Reachable route for " + actor.definition_id)
+		var before := DistrictPlan.capture(level)
+		for turn in range(1, 13):
+			DistrictPlan.advance(level, level.start, turn)
+			var busy := {level.start: true}
+			for actor: Dictionary in level.residents:
+				expect(not busy.has(actor.position) and reachable.has(actor.position), "Resident avoids collisions and obstacles")
+				busy[actor.position] = true
+		if hub.id != "crownkeep":
+			expect(before != DistrictPlan.capture(level), "Market foot traffic in " + hub.id)
+		var player := {"position": level.start}
+		var enemies: Array[Dictionary] = []
+		var checkpoint := FloorCheckpoint.capture(level, player, enemies, {}, 0)
+		var visiting := DistrictPlan.capture(level)
+		expect(DistrictPlan.restore(level, before, level.start), "Load the starting roster")
+		expect(FloorCheckpoint.restore(checkpoint, level, player, enemies, {}), "Resume a saved street scene")
+		expect(DistrictPlan.capture(level) == visiting, "Save actor position, waypoints and facing")
+		checkpoint.erase("district")
+		expect(not FloorCheckpoint.restore(checkpoint, level, player, enemies, {}), "Never install a pre-town save on a street")
 
 
 func _test_combat_and_statuses() -> void:

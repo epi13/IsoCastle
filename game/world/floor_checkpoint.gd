@@ -15,6 +15,9 @@ static func capture(level: Dictionary, player: Dictionary, enemies: Array[Dictio
 	}
 	for tile: Vector2i in discovered:
 		result.discovered.append(_index(tile))
+	if level.has("settlement"):
+		result["district"] = level.settlement
+		result["residents"] = DistrictPlan.capture(level)
 	for object: Dictionary in level.objects:
 		var changes := {}
 		for field: String in OBJECT_FIELDS:
@@ -34,6 +37,10 @@ static func restore(saved: Dictionary, level: Dictionary, player: Dictionary, en
 		return false
 	var position := _point(int(saved.get("player", -1)))
 	if not GridPathfinder.is_walkable(level.tiles, position):
+		return false
+	if saved.get("district", "") != level.get("settlement", ""):
+		return false
+	if level.has("settlement") and not DistrictPlan.restore(level, saved.get("residents", {}), position):
 		return false
 	player.position = position
 	for index in saved.get("discovered", []):
